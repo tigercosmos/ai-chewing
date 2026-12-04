@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5-mcbopomofo v0.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-05-27 20:44+0800\n"
+"POT-Creation-Date: 2026-12-04 15:19+0900\n"
 "PO-Revision-Date: 2022-12-28 21:39+0800\n"
 "Last-Translator: Chaoting Liu <brli@chakralinux.org>\n"
 "Language-Team: none\n"
@@ -18,59 +18,55 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Poedit 3.2.2\n"
 
-#: src/McBopomofo.cpp:369
-#, c++-format
+#: src/McBopomofo.cpp:371
 msgid "Cursor is between syllables {0} and {1}"
 msgstr "游標在「{0}」與「{1}」之間"
 
-#: src/McBopomofo.cpp:374
-#, c++-format
+#: src/McBopomofo.cpp:376
 msgid "{0} syllables required"
 msgstr "至少需要選取{0}個字"
 
-#: src/McBopomofo.cpp:379
-#, c++-format
+#: src/McBopomofo.cpp:381
 msgid "{0} syllables maximum"
 msgstr "最多只能選取{0}個字"
 
-#: src/McBopomofo.cpp:384
+#: src/McBopomofo.cpp:386
 msgid "phrase already exists"
 msgstr "詞庫已經有這個詞"
 
-#: src/McBopomofo.cpp:388
+#: src/McBopomofo.cpp:390
 msgid "press Enter to add the phrase"
 msgstr "請按 Enter 加入自訂詞庫"
 
-#: src/McBopomofo.cpp:394
-#, c++-format
+#: src/McBopomofo.cpp:396
 msgid "Marked: {0}, syllables: {1}, {2}"
 msgstr "選取了「{0}」，注音「{1}」：{2}"
 
-#: src/McBopomofo.cpp:401
+#: src/McBopomofo.cpp:403
 msgid "Bopomofo annotation: variant selectors and PUA blocks in text"
 msgstr "注音字型模式：組字區含有破音字選擇字元及個別注音標記"
 
-#: src/McBopomofo.cpp:403
+#: src/McBopomofo.cpp:405
 msgid "Bopomofo annotation: variant selectors in text"
 msgstr "注音字型模式：組字區含有破音字選擇字元"
 
-#: src/McBopomofo.cpp:405
+#: src/McBopomofo.cpp:407
 msgid "Bopomofo annotation: PUA blocks in text"
 msgstr "注音字型模式：組字區含有個別注音標記"
 
-#: src/McBopomofo.cpp:407
+#: src/McBopomofo.cpp:409
 msgid "Bopomofo annotation support on"
 msgstr "注音字型破音字標記模式開啟"
 
-#: src/McBopomofo.cpp:412
+#: src/McBopomofo.cpp:414
 msgid "cannot add new phrases when Bopomofo annotation is on"
 msgstr "注音字型破音字標記模式開啟時，不能增加新詞"
 
-#: src/McBopomofo.cpp:423
+#: src/McBopomofo.cpp:425
 msgid "# Custom Phrases or Characters."
 msgstr "# 手動加詞資料檔"
 
-#: src/McBopomofo.cpp:425
+#: src/McBopomofo.cpp:427
 msgid ""
 "# See https://github.com/openvanilla/McBopomofo/wiki/使用手冊#手動加詞 for "
 "usage."
@@ -78,26 +74,26 @@ msgstr ""
 "# 使用方式請參考 https://github.com/openvanilla/McBopomofo/wiki/使用手冊#手動"
 "加詞"
 
-#: src/McBopomofo.cpp:427
+#: src/McBopomofo.cpp:429
 msgid ""
 "# Add your phrases and their respective Bopomofo reading below. Use hyphen "
 "(\"-\")"
 msgstr ""
 "# 請在下方加入用戶自訂字詞。每個詞後面要有字詞的讀音。注音音節之間要用減"
 
-#: src/McBopomofo.cpp:428
+#: src/McBopomofo.cpp:430
 msgid "# to connect the Bopomofo syllables."
 msgstr "# 號 (\"-\") 分隔。例如，以下範例加入「小麥注音」一詞："
 
-#: src/McBopomofo.cpp:432 src/McBopomofo.cpp:451
+#: src/McBopomofo.cpp:434 src/McBopomofo.cpp:453
 msgid "# Any line that starts with \"#\" is treated as comment."
 msgstr "# 如果任何一行以 \"#\" 開頭，該行將被當作註解忽略。"
 
-#: src/McBopomofo.cpp:441
+#: src/McBopomofo.cpp:443
 msgid "# Custom Excluded Phrases or Characters."
 msgstr "# 手動刪詞資料檔"
 
-#: src/McBopomofo.cpp:443
+#: src/McBopomofo.cpp:445
 msgid ""
 "# See https://github.com/openvanilla/McBopomofo/wiki/使用手冊#手動刪詞 for "
 "usage."
@@ -105,7 +101,7 @@ msgstr ""
 "# 使用方式請參考 https://github.com/openvanilla/McBopomofo/wiki/使用手冊#手動"
 "刪詞"
 
-#: src/McBopomofo.cpp:445
+#: src/McBopomofo.cpp:447
 msgid ""
 "# For example, the line below will prevent the phrase \"家祠\" from showing "
 "up anywhere:"
@@ -113,361 +109,437 @@ msgstr ""
 "# 如果將下面這行範例加入資料檔中，輸入 \"ㄐㄧㄚ ㄘˊ\" 時不會再看到「家祠」一"
 "詞："
 
-#: src/McBopomofo.cpp:449
+#: src/McBopomofo.cpp:451
 msgid ""
 "# Note that you need to use a hyphen (\"-\") between Bopomofo syllables."
 msgstr "# 請注意，注音音節之間要用減號 (\"-\") 分隔。"
 
-#: src/McBopomofo.cpp:500 src/McBopomofo.cpp:508
+#: src/McBopomofo.cpp:502 src/McBopomofo.cpp:510
 msgid "Half Width Punctuation"
 msgstr "半形標點"
 
-#: src/McBopomofo.cpp:501 src/McBopomofo.cpp:509 src/McBopomofo.cpp:638
+#: src/McBopomofo.cpp:503 src/McBopomofo.cpp:511 src/McBopomofo.cpp:660
 msgid "Full Width Punctuation"
 msgstr "全形標點"
 
-#: src/McBopomofo.cpp:506 src/McBopomofo.cpp:535 src/McBopomofo.cpp:567
-#: src/McBopomofo.cpp:2006 src/mcbopomofo.conf.in.in:2
-#: src/mcbopomofo-addon.conf.in.in:2
+#: src/McBopomofo.cpp:508 src/McBopomofo.cpp:537 src/McBopomofo.cpp:569
+#: src/McBopomofo.cpp:2071 src/McBopomofo.cpp:2155 src/mcbopomofo.conf.in.in:3
+#: src/mcbopomofo-addon.conf.in.in:3
 msgid "McBopomofo"
 msgstr "小麥注音"
 
-#: src/McBopomofo.cpp:510
+#: src/McBopomofo.cpp:512
 msgid "Now using half width punctuation"
 msgstr "開始使用半形標點符號"
 
-#: src/McBopomofo.cpp:511
+#: src/McBopomofo.cpp:513
 msgid "Now using full width punctuation"
 msgstr "開始使用全形標點"
 
-#: src/McBopomofo.cpp:528 src/McBopomofo.cpp:644
+#: src/McBopomofo.cpp:530 src/McBopomofo.cpp:666
 msgid "Associated Phrases - On"
 msgstr "聯想詞 - 開啟"
 
-#: src/McBopomofo.cpp:529 src/McBopomofo.cpp:645
+#: src/McBopomofo.cpp:531 src/McBopomofo.cpp:667
 msgid "Associated Phrases - Off"
 msgstr "聯想詞 - 關閉"
 
-#: src/McBopomofo.cpp:537
+#: src/McBopomofo.cpp:539
 msgid "Associated Phrases On"
 msgstr "啟用聯想詞功能"
 
-#: src/McBopomofo.cpp:538
+#: src/McBopomofo.cpp:540
 msgid "Associated Phrases Off"
 msgstr "停用聯想詞功能"
 
-#: src/McBopomofo.cpp:540
+#: src/McBopomofo.cpp:542
 msgid "Now you can use Shift + Enter to insert associated phrases"
 msgstr "您接下來可以使用 Shift + Enter 按鍵輸入聯想詞"
 
-#: src/McBopomofo.cpp:542
+#: src/McBopomofo.cpp:544
 msgid "Associated Phrases is now enabled."
 msgstr "聯想詞功能已開啟"
 
-#: src/McBopomofo.cpp:543
+#: src/McBopomofo.cpp:545
 msgid "Associated Phrases is now disabled."
 msgstr "聯想詞功能已關閉"
 
-#: src/McBopomofo.cpp:560 src/McBopomofo.cpp:660
+#: src/McBopomofo.cpp:562 src/McBopomofo.cpp:682
 msgid "Bopomofo Font Annotation Support - On"
 msgstr "注音字型破音字標記模式 - 開啟"
 
-#: src/McBopomofo.cpp:561 src/McBopomofo.cpp:661
+#: src/McBopomofo.cpp:563 src/McBopomofo.cpp:683
 msgid "Bopomofo Font Annotation Support - Off"
 msgstr "注音字型破音字標記模式 - 關閉"
 
-#: src/McBopomofo.cpp:568
+#: src/McBopomofo.cpp:570
 msgid "Bopomofo Font Annotation Support"
 msgstr "注音字型破音字標記模式"
 
-#: src/McBopomofo.cpp:569
+#: src/McBopomofo.cpp:571
 msgid "Additional Unicode characters are used to support Bopomofo annotations"
 msgstr "模式開啟時，輸出文字可能會包含隱藏的破音字選擇字符或是預組好的注音標記"
 
-#: src/McBopomofo.cpp:571
+#: src/McBopomofo.cpp:573
 msgid "Bopomofo font annotation support now disabled"
 msgstr "破音字標記模式已經關閉"
 
-#: src/McBopomofo.cpp:580
+#: src/McBopomofo.cpp:582
 msgid "Edit User Phrases"
 msgstr "編輯使用者詞彙"
 
-#: src/McBopomofo.cpp:590
+#: src/McBopomofo.cpp:592
 msgid "Edit Excluded Phrases"
 msgstr "編輯排除的詞彙"
 
-#: src/McBopomofo.cpp:637
+#: src/McBopomofo.cpp:659
 msgid "Half width Punctuation"
 msgstr "半形標點"
 
-#: src/McBopomofo.cpp:1116
+#: src/McBopomofo.cpp:1176
 msgid "Boost"
 msgstr "增加權重"
 
-#: src/McBopomofo.cpp:1124
-#, c++-format
+#: src/McBopomofo.cpp:1184
 msgid "Do you want to boost the score of the phrase \"{}\"?"
 msgstr "您要增加「{}」這個詞彙的權重嗎？"
 
-#: src/McBopomofo.cpp:1128
+#: src/McBopomofo.cpp:1188
 msgid "Exclude"
 msgstr "排除"
 
-#: src/McBopomofo.cpp:1135
-#, c++-format
+#: src/McBopomofo.cpp:1195
 msgid "Do you want to exclude the phrase \"{}\"?"
 msgstr "您確定要排除「{}」這個詞彙嗎？"
 
-#: src/McBopomofo.cpp:1139
+#: src/McBopomofo.cpp:1199
 msgid "Cancel"
 msgstr "取消"
 
-#: src/McBopomofo.cpp:1736
-#, c++-format
+#: src/McBopomofo.cpp:1800
 msgid "UTF8 String Length: {0}"
 msgstr "UTF8 字串長度 {0}"
 
-#: src/McBopomofo.cpp:1740
-#, c++-format
+#: src/McBopomofo.cpp:1804
 msgid "Code Point Count: {0}"
 msgstr "總字數 {0}"
 
-#: src/McBopomofo.cpp:1950
+#: src/McBopomofo.cpp:2015
 msgid "User Phrases"
 msgstr "自訂詞庫檔"
 
-#: src/McBopomofo.cpp:1953
+#: src/McBopomofo.cpp:2018
 msgid "Excluded Phrases"
 msgstr "手動刪詞檔"
 
-#: src/McBopomofo.cpp:1956
+#: src/McBopomofo.cpp:2021
 msgid "Phrase Replacement File"
 msgstr "手動換詞檔"
 
-#: src/McBopomofo.cpp:1966
-#, c++-format
+#: src/McBopomofo.cpp:2031
 msgid "line {0}"
 msgstr "第 {0} 行"
 
-#: src/McBopomofo.cpp:1974
+#: src/McBopomofo.cpp:2039
 msgid "Only one column was found."
 msgstr "一行應該有兩欄文字，這行只有一欄"
 
-#: src/McBopomofo.cpp:1977
+#: src/McBopomofo.cpp:2042
 msgid "Illegal NULL character was found."
 msgstr "這一行包含了不合規則的 NULL 字元 (0x00)"
 
-#: src/McBopomofo.cpp:1996
+#: src/McBopomofo.cpp:2061
 msgid "And one more issue."
 msgstr "還有一個問題未顯示"
 
-#: src/McBopomofo.cpp:1998
-#, c++-format
+#: src/McBopomofo.cpp:2063
 msgid "And {0} more issues."
 msgstr "總共還有 {0} 個問題未顯示"
 
-#: src/McBopomofo.cpp:2007
+#: src/McBopomofo.cpp:2072
 msgid "Issues found in user files"
 msgstr "用戶自訂檔案有問題"
 
-#: src/McBopomofo.h:58
+#: src/McBopomofo.cpp:2156
+msgid "AI correction is not working"
+msgstr "AI 修正功能無法運作"
+
+#: src/McBopomofo.cpp:2157
+msgid ""
+"The AI backend can't be started or returns errors. Check that the claude or "
+"codex command is installed and logged in, or change the backend in the "
+"settings."
+msgstr "AI 後端無法啟動或回傳錯誤。請確認 claude 或 codex 指令已經安裝並登入，或到設定裡更換後端。"
+
+#: src/McBopomofo.cpp:2387 src/McBopomofo.cpp:2412
+msgid "AI: proofreading..."
+msgstr "AI：校對中…"
+
+#: src/McBopomofo.cpp:2499
+msgid "AI: nothing to correct"
+msgstr "AI：沒有需要修正的地方"
+
+#: src/McBopomofo.cpp:2499
+msgid "AI: proofreading failed"
+msgstr "AI：校對失敗"
+
+#: src/McBopomofo.cpp:2575
+msgid "AI: the text has changed, nothing was corrected"
+msgstr "AI：文字已經變動，沒有套用修正"
+
+#: src/McBopomofo.h:60
 msgid "standard"
 msgstr "標準"
 
-#: src/McBopomofo.h:59
+#: src/McBopomofo.h:61
 msgid "eten"
 msgstr "倚天"
 
-#: src/McBopomofo.h:59
+#: src/McBopomofo.h:61
 msgid "hsu"
 msgstr "許氏鍵盤"
 
-#: src/McBopomofo.h:59
+#: src/McBopomofo.h:61
 msgid "et26"
 msgstr "倚天26鍵"
 
-#: src/McBopomofo.h:60
+#: src/McBopomofo.h:62
 msgid "hanyupinyin"
 msgstr "漢語拼音"
 
-#: src/McBopomofo.h:60
+#: src/McBopomofo.h:62
 msgid "ibm"
 msgstr "IBM"
 
-#: src/McBopomofo.h:67
+#: src/McBopomofo.h:69
 msgid "123456789"
 msgstr ""
 
-#: src/McBopomofo.h:68
+#: src/McBopomofo.h:70
 msgid "asdfghjkl"
 msgstr ""
 
-#: src/McBopomofo.h:68
+#: src/McBopomofo.h:70
 msgid "asdfzxcvb"
 msgstr ""
 
-#: src/McBopomofo.h:71
+#: src/McBopomofo.h:73
 msgid "Not Set"
 msgstr "尚未設置"
 
-#: src/McBopomofo.h:72
+#: src/McBopomofo.h:74
 msgid "Vertical"
 msgstr "垂直選字窗"
 
-#: src/McBopomofo.h:72
+#: src/McBopomofo.h:74
 msgid "Horizontal"
 msgstr "水平選字窗"
 
-#: src/McBopomofo.h:75
+#: src/McBopomofo.h:77
 msgid "before_cursor"
 msgstr "游標前面（像漢音輸入法）"
 
-#: src/McBopomofo.h:76
+#: src/McBopomofo.h:78
 msgid "after_cursor"
 msgstr "游標後面（像微軟新注音）"
 
-#: src/McBopomofo.h:80
+#: src/McBopomofo.h:82
 msgid "Moving cursor is not allowed"
 msgstr "不移動游標"
 
-#: src/McBopomofo.h:81
+#: src/McBopomofo.h:83
 msgid "J and K keys move cursor"
 msgstr "可以使用 JK 按鍵移動游標"
 
-#: src/McBopomofo.h:82
+#: src/McBopomofo.h:84
 msgid "H and L keys move cursor"
 msgstr "可以使用 HL 按鍵移動游標"
 
-#: src/McBopomofo.h:86
+#: src/McBopomofo.h:88
 msgid "directly_output_uppercase"
 msgstr "直接輸入大寫字母"
 
-#: src/McBopomofo.h:87
+#: src/McBopomofo.h:89
 msgid "put_lowercase_to_buffer"
 msgstr "在輸入緩衝區中輸入小寫字母"
 
-#: src/McBopomofo.h:93
+#: src/McBopomofo.h:91
+msgid "Claude Code"
+msgstr "Claude Code"
+
+#: src/McBopomofo.h:91
+msgid "Codex CLI"
+msgstr "Codex CLI"
+
+#: src/McBopomofo.h:92
+msgid "Custom command"
+msgstr "自訂指令"
+
+#: src/McBopomofo.h:104
+msgid "Off"
+msgstr "關閉"
+
+#: src/McBopomofo.h:105
+msgid "When the proofreading key is pressed"
+msgstr "按下校對快速鍵時"
+
+#: src/McBopomofo.h:106
+msgid "Automatically after committing text"
+msgstr "送出文字後自動校對"
+
+#: src/McBopomofo.h:112
 msgid "disabled"
 msgstr "無作用"
 
-#: src/McBopomofo.h:94
+#: src/McBopomofo.h:113
 msgid "output_bpmf_reading"
 msgstr "輸出整個句子的注音符號"
 
-#: src/McBopomofo.h:95
+#: src/McBopomofo.h:114
 msgid "output_html_ruby_text"
 msgstr "輸出加上注音標示的 HTML (Ruby Text)"
 
-#: src/McBopomofo.h:96
+#: src/McBopomofo.h:115
 msgid "output_hanyu_pinyin"
 msgstr "漢語拼音"
 
-#: src/McBopomofo.h:97
+#: src/McBopomofo.h:116
 msgid "output_taiwan_braille_unicode"
 msgstr "台灣點字 unicode"
 
-#: src/McBopomofo.h:98
+#: src/McBopomofo.h:117
 msgid "output_taiwan_braille_ascii"
 msgstr "台灣點字 ascii"
 
-#: src/McBopomofo.h:106
+#: src/McBopomofo.h:125
 msgid "Bopomofo Keyboard Layout"
 msgstr "注音鍵盤配置"
 
-#: src/McBopomofo.h:112
+#: src/McBopomofo.h:131
 msgid "Candidate List Layout"
 msgstr "選字窗樣式"
 
-#: src/McBopomofo.h:117
+#: src/McBopomofo.h:136
 msgid "Selection Keys"
 msgstr "選字鍵"
 
-#: src/McBopomofo.h:122
+#: src/McBopomofo.h:141
 msgid "Selection Keys Count"
 msgstr "選字鍵"
 
-#: src/McBopomofo.h:127
+#: src/McBopomofo.h:146
 msgid "Space key chooses candidate"
 msgstr "使用空白鍵選字"
 
-#: src/McBopomofo.h:132
+#: src/McBopomofo.h:151
 msgid "Show Candidate Phrase"
 msgstr "選字時，候選詞起算點"
 
-#: src/McBopomofo.h:137
+#: src/McBopomofo.h:156
 msgid "Move cursor after selection"
 msgstr "選字後自動移動游標"
 
-#: src/McBopomofo.h:148
+#: src/McBopomofo.h:167
 msgid "When Choosing Candidates"
 msgstr "選字時"
 
-#: src/McBopomofo.h:153
+#: src/McBopomofo.h:172
 msgid "ESC key clears entire composing buffer"
 msgstr "ESC 按鍵清除輸入緩衝區的所有內容"
 
-#: src/McBopomofo.h:160
+#: src/McBopomofo.h:178
 msgid "Keep invalid syllable for further input"
 msgstr "組字失敗時保留注音，允許繼續輸入"
 
-#: src/McBopomofo.h:158
+#: src/McBopomofo.h:183
 msgid "Allow typing in Chinese while Caps Lock is on (like MS IME)"
 msgstr "在大寫鎖定時也能輸入中文（像微軟新注音）"
 
-#: src/McBopomofo.h:163
+#: src/McBopomofo.h:188
 msgid "Shift + Letter Keys"
 msgstr "Shift + 字母按鍵"
 
-#: src/McBopomofo.h:169
+#: src/McBopomofo.h:194
 msgid "Shift + Enter Key triggers associated phrases"
 msgstr "使用 Shift + Enter 按鍵輸入聯想詞"
 
-#: src/McBopomofo.h:174
+#: src/McBopomofo.h:199
 msgid "Repeated punctuation to select next candidate"
 msgstr "重複輸入標點時，輸入下一個候選標點符號"
 
-#: src/McBopomofo.h:179
+#: src/McBopomofo.h:204
 msgid "Control + Enter Key"
 msgstr "Control + Enter 按鍵"
 
-#: src/McBopomofo.h:186
+#: src/McBopomofo.h:211
 msgid "Show the Bopomofo Font Annotation Support toggle in menu"
 msgstr "在輸入法選單中顯示「注音字型破音字標記模式」開關"
 
-#: src/McBopomofo.h:190
+#: src/McBopomofo.h:215
 msgid "Open User Phrase Files With"
 msgstr "開啟自訂詞庫檔案要用"
 
-#: src/McBopomofo.h:195
+#: src/McBopomofo.h:220
 msgid "Add Phrase Hook Path"
 msgstr "加詞腳本路徑"
 
-#: src/McBopomofo.h:201
+#: src/McBopomofo.h:226
 msgid "Run the hook script after adding a phrase"
 msgstr "在加入新詞之後執行加詞腳本"
 
-#: src/McBopomofo.h:205
+#: src/McBopomofo.h:230
 msgid "Enable Half Width Punctuation"
 msgstr "啟用半形標點符號"
 
-#: src/McBopomofo.h:210
+#: src/McBopomofo.h:235
 msgid "Enable Associated Phrases"
 msgstr "啟用聯想詞功能"
 
-#: src/McBopomofo.h:216
+#: src/McBopomofo.h:241
 msgid "Enable Bopomofo Font Annotation Support"
 msgstr "注音字型破音字標記模式"
 
-#: src/McBopomofo.h:225
+#: src/McBopomofo.h:247
+msgid "AI: correct the composing buffer while typing"
+msgstr "AI：打字時即時修正組字區的選字"
+
+#: src/McBopomofo.h:252
+msgid "AI: pause before correcting while typing (ms)"
+msgstr "AI：停頓多久後開始即時修正（毫秒）"
+
+#: src/McBopomofo.h:259
+msgid "AI: proofread committed text"
+msgstr "AI：校對已送出文字的錯別字"
+
+#: src/McBopomofo.h:267
+msgid "AI: key to proofread and apply the correction"
+msgstr "AI：校對並套用修正的快速鍵"
+
+#: src/McBopomofo.h:273
+msgid "AI: backend"
+msgstr "AI：後端"
+
+#: src/McBopomofo.h:277
+msgid "AI: model (empty for the default)"
+msgstr "AI：模型（留空使用預設值）"
+
+#: src/McBopomofo.h:282
+msgid "AI: path of the claude or codex command (empty to detect)"
+msgstr "AI：claude 或 codex 指令的路徑（留空自動尋找）"
+
+#: src/McBopomofo.h:287
+msgid "AI: custom command (prompt on stdin, answer on stdout)"
+msgstr "AI：自訂指令（從標準輸入讀提示，把答案寫到標準輸出）"
+
+#: src/McBopomofo.h:296
 msgid "User Data"
 msgstr "打開使用者資料目錄"
 
-#: src/McBopomofo.h:235
-#, fuzzy
+#: src/McBopomofo.h:306
 msgid "User Manual"
 msgstr "打開使用者手冊"
 
-#: src/McBopomofo.h:240
+#: src/McBopomofo.h:311
 msgid "Web Tools"
 msgstr "打開網頁工具箱"
 
@@ -476,15 +548,14 @@ msgid "Character Information"
 msgstr "字元資訊"
 
 #: src/DictionaryService.cpp:108
-#, c++-format
 msgid "Look up \"{0}\" in {1}"
 msgstr "在{1}尋找「{0}」"
 
-#: src/mcbopomofo-plain.conf.in.in:2
+#: src/mcbopomofo-plain.conf.in.in:3
 msgid "PlainBopomofo"
 msgstr "傳統注音"
 
-#: src/mcbopomofo-addon.conf.in.in:3
+#: src/mcbopomofo-addon.conf.in.in:4
 msgid "McBopomofo Input Method For Fcitx"
 msgstr "Fctix 的小麥注音輸入法"
 
@@ -496,6 +567,5 @@ msgstr "Fctix 5 的小麥注音"
 msgid "A Bopomofo input method that picks phrases intelligently"
 msgstr "一套智慧選字的注音輸入法"
 
-#: org.fcitx.Fcitx5.Addon.McBopomofo.metainfo.xml.in:10
-msgid "The McBopomofo Authors"
-msgstr "小麥注音作者群"
+#~ msgid "The McBopomofo Authors"
+#~ msgstr "小麥注音作者群"

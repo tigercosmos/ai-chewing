@@ -37,12 +37,14 @@
 #include <fcitx/instance.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <type_traits>
 
 #include "InputState.h"
 #include "KeyHandler.h"
 #include "LanguageModelLoader.h"
+#include "LlmClient.h"
 #include "PathCompat.h"
 
 namespace McBopomofo {
@@ -85,6 +87,23 @@ enum class ShiftLetterKeys { DirectlyOutputUppercase, PutLowercaseToBuffer };
 FCITX_CONFIG_ENUM_NAME_WITH_I18N(ShiftLetterKeys,
                                  N_("directly_output_uppercase"),
                                  N_("put_lowercase_to_buffer"));
+
+FCITX_CONFIG_ENUM_NAME_WITH_I18N(LlmBackend, N_("Claude Code"), N_("Codex CLI"),
+                                 N_("Custom command"));
+
+// When the committed text is proofread by the LLM.
+enum class LlmProofreadingMode {
+  // Never.
+  Off,
+  // When the user presses the proofreading key.
+  Manual,
+  // After every commit. The correction is only suggested: the user presses
+  // the proofreading key to apply it.
+  Automatic,
+};
+FCITX_CONFIG_ENUM_NAME_WITH_I18N(LlmProofreadingMode, N_("Off"),
+                                 N_("When the proofreading key is pressed"),
+                                 N_("Automatically after committing text"));
 
 constexpr char kDefaultOpenFileWith[] = "xdg-open";
 constexpr char kDefaultAddPhraseHookPath[] =
@@ -221,6 +240,52 @@ FCITX_CONFIGURATION(
         this, "BopomofoFontAnnotationSupportEnabled",
         _("Enable Bopomofo Font Annotation Support"), false};
 
+    // If the LLM chooses the characters in the composing buffer while the
+    // user is typing.
+    fcitx::Option<bool> llmConversionEnabled{
+        this, "LlmConversionEnabled",
+        _("AI: correct the composing buffer while typing"), true};
+
+    // How long the user has to pause typing before the LLM is asked.
+    fcitx::Option<int, fcitx::IntConstrain> llmConversionDelay{
+        this, "LlmConversionDelay",
+        _("AI: pause before correcting while typing (ms)"), 300,
+        fcitx::IntConstrain(100, 5000)};
+
+    // If and when the LLM proofreads the committed text.
+    fcitx::OptionWithAnnotation<LlmProofreadingMode,
+                                LlmProofreadingModeI18NAnnotation>
+        llmProofreadingMode{this, "LlmProofreadingMode",
+                            _("AI: proofread committed text"),
+                            LlmProofreadingMode::Automatic};
+
+    // The key that applies the suggested correction of the committed text,
+    // or asks for one if there is none.
+    fcitx::KeyListOption llmProofreadingKey{
+        this,
+        "LlmProofreadingKey",
+        _("AI: key to proofread and apply the correction"),
+        {fcitx::Key("Control+bracketright")},
+        fcitx::KeyListConstrain()};
+
+    // The command line tool that runs the LLM.
+    fcitx::OptionWithAnnotation<LlmBackend, LlmBackendI18NAnnotation>
+        llmBackend{this, "LlmBackend", _("AI: backend"), LlmBackend::Claude};
+
+    // The model. If empty, the default of the backend is used.
+    fcitx::Option<std::string> llmModel{
+        this, "LlmModel", _("AI: model (empty for the default)"), ""};
+
+    // The path of the claude or codex executable. If empty, it's looked up.
+    fcitx::Option<std::string> llmExecutable{
+        this, "LlmExecutable",
+        _("AI: path of the claude or codex command (empty to detect)"), ""};
+
+    // The command of the custom backend.
+    fcitx::Option<std::string> llmCustomCommand{
+        this, "LlmCustomCommand",
+        _("AI: custom command (prompt on stdin, answer on stdout)"), ""};
+
     // Helps to open the user data directory.
     //
     // We have menu items in FCITX's input method to let the users to edit
@@ -312,6 +377,94 @@ class McBopomofoEngine : public fcitx::InputMethodEngine {
   void showAndClearUserFileIssues();
 
   fcitx::CandidateLayoutHint getCandidateLayoutHint() const;
+
+#pragma region LLM
+
+  // Whether the context has text that must never be sent to an LLM.
+  static bool isSensitive(fcitx::InputContext* context);
+  LlmClientConfig llmClientConfig(std::string systemPrompt) const;
+  void updateLlmConfig();
+  static void restartTimer(fcitx::EventSourceTime* timer, uint64_t usec);
+  // Whether to ask the LLM at all. It's left alone for a while after it has
+  // failed several times in a row, for example because the command line tool
+  // is not installed or not logged in.
+  bool llmAvailable() const;
+  void noteLlmResult(bool ok);
+
+  // Conversion: the LLM chooses the characters in the composing buffer.
+
+  // Asks for a conversion once the user pauses typing.
+  void scheduleLlmConversion(fcitx::InputContext* context);
+  void requestLlmConversion();
+  void handleLlmConversionResult(const LlmConversionRequest& request,
+                                 const std::string& precedingText, bool ok,
+                                 const std::string& text);
+  // The text right before the composing buffer, as context for the LLM.
+  std::string textBeforeComposingBuffer(fcitx::InputContext* context) const;
+
+  // Proofreading: the LLM corrects the text that has been committed.
+
+  // Keeps track of the text that the context has received.
+  // mayProofread is false for text that the input method didn't produce.
+  void noteCommittedText(fcitx::InputContext* context, const std::string& text,
+                         bool mayProofread = true);
+  // Follows a key that the application handles on its own.
+  void notePassedThroughKey(fcitx::InputContext* context,
+                            const fcitx::Key& key);
+  // Forgets the committed text, when we no longer know what is before the
+  // cursor of the application.
+  void invalidateProofreading();
+  void dropProofreadingResults();
+  bool handleProofreadingKey(fcitx::InputContext* context);
+  bool startProofreading(fcitx::InputContext* context);
+  void handleProofreadingResult(const std::string& target, bool ok,
+                                const std::string& text);
+  void applyProofreading(fcitx::InputContext* context);
+  // Shows a line of text above the composing buffer for a while.
+  void showNotice(fcitx::InputContext* context, const std::string& text,
+                  uint64_t usec);
+  void clearNotice();
+  void updateNoticeInPanel(fcitx::InputContext* context);
+
+  std::unique_ptr<LlmClient> conversionClient_;
+  std::unique_ptr<LlmClient> proofreadingClient_;
+  std::unique_ptr<fcitx::EventSourceTime> conversionTimer_;
+  std::unique_ptr<fcitx::EventSourceTime> proofreadingTimer_;
+  std::unique_ptr<fcitx::EventSourceTime> noticeTimer_;
+
+  fcitx::TrackableObjectReference<fcitx::InputContext> conversionContext_;
+  // The last conversion prompt, so that the same question is not asked twice.
+  std::string lastConversionPrompt_;
+
+  // The context that the committed text below went into.
+  fcitx::TrackableObjectReference<fcitx::InputContext> proofreadingContext_;
+  // The text right before the cursor of the application, as far as we can
+  // tell from what has been committed.
+  std::string recentText_;
+
+  struct Proofreading {
+    // The end of recentText_ that was sent for proofreading.
+    std::string target;
+    // What has been added to recentText_ after target since then.
+    std::string after;
+    std::string corrected;
+  };
+  // The proofreading that is waiting for the answer of the LLM.
+  std::optional<Proofreading> proofreadingRequest_;
+  // The proofreading that has a correction for the user to apply.
+  std::optional<Proofreading> proofreadingSuggestion_;
+  // The user has asked for the correction, so apply it when it arrives.
+  bool applyProofreadingWhenReady_ = false;
+  // The last text that was proofread, so that it's not sent twice.
+  std::string lastProofreadTarget_;
+
+  std::string notice_;
+
+  int llmConsecutiveFailures_ = 0;
+  uint64_t llmRetryTime_ = 0;
+  bool llmFailureNotified_ = false;
+
+#pragma endregion LLM
 
   std::shared_ptr<LanguageModelLoader> languageModelLoader_;
   std::vector<McBopomofoLM::UserFileIssue> userFileIssues_;

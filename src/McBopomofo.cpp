@@ -27,6 +27,7 @@
 #include <fcitx/candidatelist.h>
 #include <fcitx/event.h>
 #include <fcitx/inputcontext.h>
+#include <fcitx/surroundingtext.h>
 #include <fcitx/userinterfacemanager.h>
 #include <fmt/format.h>
 #include <notifications_public.h>  // from fcitx-module/notifications
@@ -40,6 +41,7 @@
 
 #include "Format.h"
 #include "Key.h"
+#include "LlmCorrection.h"
 #include "Log.h"
 #include "UTF8Helper.h"
 
@@ -60,6 +62,24 @@ constexpr int32_t kFcitx5NotificationTimeoutInMs = 1000;
 // If a horizontal panel contains a candidate that's longer than this number,
 // the panel will be changed to a vertical panel.
 constexpr size_t kForceVerticalCandidateThreshold = 8;
+
+// How much of the text before the cursor is remembered for proofreading.
+constexpr size_t kMaxRecentTextCodePoints = 200;
+// How much of the remembered text is proofread at a time.
+constexpr size_t kProofreadingTargetCodePoints = 80;
+// How much of the text before that is given to the LLM as context.
+constexpr size_t kLlmContextCodePoints = 60;
+// A correction that needs more deletion than this is not applied.
+constexpr size_t kMaxProofreadingDeletedCodePoints = 120;
+constexpr uint64_t kProofreadingDelayUsec = 600ULL * 1000;
+constexpr uint64_t kSuggestionNoticeUsec = 12ULL * 1000 * 1000;
+constexpr uint64_t kShortNoticeUsec = 2500ULL * 1000;
+constexpr uint64_t kWaitingNoticeUsec = 30ULL * 1000 * 1000;
+constexpr uint64_t kUsecPerMsec = 1000;
+// After this many failures in a row, the LLM is left alone for a while.
+constexpr int kMaxLlmConsecutiveFailures = 3;
+constexpr uint64_t kLlmRetryDelayUsec = 60ULL * 1000 * 1000;
+constexpr int32_t kLlmFailureNotificationTimeoutInMs = 8000;
 
 static Key MapFcitxKey(const fcitx::Key& key, const fcitx::Key& origKey) {
   bool shiftPressed = key.states() & fcitx::KeyState::Shift;
@@ -578,6 +598,24 @@ McBopomofoEngine::McBopomofoEngine(fcitx::Instance* instance)
   instance_->userInterfaceManager().registerAction(
       "mcbopomofo-user-excluded-phrases-edit", excludedPhrasesAction_.get());
 
+  auto makeTimer = [this](std::function<void()> callback) {
+    auto timer = instance_->eventLoop().addTimeEvent(
+        CLOCK_MONOTONIC, fcitx::now(CLOCK_MONOTONIC), 0,
+        [callback = std::move(callback)](fcitx::EventSourceTime*, uint64_t) {
+          callback();
+          return true;
+        });
+    timer->setEnabled(false);
+    return timer;
+  };
+  conversionTimer_ = makeTimer([this]() { requestLlmConversion(); });
+  proofreadingTimer_ = makeTimer([this]() {
+    if (auto* context = proofreadingContext_.get()) {
+      startProofreading(context);
+    }
+  });
+  noticeTimer_ = makeTimer([this]() { clearNotice(); });
+
   // Required by convention of fcitx5 modules to load config on its own.
   // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
   reloadConfig();
@@ -590,10 +628,12 @@ const fcitx::Configuration* McBopomofoEngine::getConfig() const {
 void McBopomofoEngine::setConfig(const fcitx::RawConfig& config) {
   config_.load(config, true);
   fcitx::safeSaveAsIni(config_, kConfigPath);
+  updateLlmConfig();
 }
 
 void McBopomofoEngine::reloadConfig() {
   fcitx::readAsIni(config_, kConfigPath);
+  updateLlmConfig();
 }
 
 void McBopomofoEngine::activate(const fcitx::InputMethodEntry& entry,
@@ -725,6 +765,7 @@ void McBopomofoEngine::reset(const fcitx::InputMethodEntry& /*unused*/,
   fcitx::InputContext* context = event.inputContext();
   if (context == nullptr) {
     state_ = std::make_unique<InputStates::Empty>();
+    invalidateProofreading();
     return;
   }
 
@@ -760,6 +801,14 @@ void McBopomofoEngine::reset(const fcitx::InputMethodEntry& /*unused*/,
         });
   }
   state_ = std::make_unique<InputStates::Empty>();
+
+  // The composing buffer is gone, and so is any answer on its way for it.
+  conversionTimer_->setEnabled(false);
+  conversionClient_->cancel();
+  lastConversionPrompt_.clear();
+  // Focus or the cursor may have moved: what we have committed is not
+  // necessarily before the cursor anymore.
+  invalidateProofreading();
 }
 
 void McBopomofoEngine::keyEvent(const fcitx::InputMethodEntry& /*unused*/,
@@ -776,8 +825,15 @@ void McBopomofoEngine::keyEvent(const fcitx::InputMethodEntry& /*unused*/,
   fcitx::Key key = keyEvent.key();
   fcitx::Key origKey = keyEvent.rawKey();
 
+  if (key.checkKeyList(config_.llmProofreadingKey.value()) &&
+      handleProofreadingKey(context)) {
+    keyEvent.filterAndAccept();
+    return;
+  }
+
   if (key.states() & fcitx::KeyState::Alt ||
       key.states() & fcitx::KeyState::Super) {
+    notePassedThroughKey(context, key);
     return;
   }
 
@@ -787,6 +843,7 @@ void McBopomofoEngine::keyEvent(const fcitx::InputMethodEntry& /*unused*/,
     if (!config_.capsLockAllowChineseInput.value()) {
       keyHandler_->reset();
       enterNewState(context, std::make_unique<InputStates::Empty>());
+      notePassedThroughKey(context, key);
       return;
     }
   }
@@ -894,6 +951,7 @@ void McBopomofoEngine::keyEvent(const fcitx::InputMethodEntry& /*unused*/,
     keyEvent.filterAndAccept();
     return;
   }
+  notePassedThroughKey(context, key);
 }
 
 bool McBopomofoEngine::handleCandidateKeyEvent(
@@ -1558,6 +1616,10 @@ void McBopomofoEngine::enterNewState(fcitx::InputContext* context,
                  dynamic_cast<InputStates::CustomMenu*>(currentPtr)) {
     handleCandidatesState(context, prevPtr, customMenu);
   }
+
+  // The handlers above reset the input panel.
+  updateNoticeInPanel(context);
+  scheduleLlmConversion(context);
 }
 
 void McBopomofoEngine::handleStateOrSequence(
@@ -1579,6 +1641,7 @@ void McBopomofoEngine::handleEmptyState(fcitx::InputContext* context,
   context->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
   if (auto* notEmpty = dynamic_cast<InputStates::NotEmpty*>(prev)) {
     context->commitString(notEmpty->composingBuffer);
+    noteCommittedText(context, notEmpty->composingBuffer);
   }
   context->updatePreedit();
 }
@@ -1598,6 +1661,7 @@ void McBopomofoEngine::handleCommittingState(fcitx::InputContext* context,
   context->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
   if (!current->text.empty()) {
     context->commitString(current->text);
+    noteCommittedText(context, current->text);
   }
   context->updatePreedit();
 }
@@ -2012,6 +2076,539 @@ void McBopomofoEngine::showAndClearUserFileIssues() {
   }
   userFileIssues_.clear();
 }
+
+#pragma region LLM
+
+bool McBopomofoEngine::isSensitive(fcitx::InputContext* context) {
+  return context->capabilityFlags().testAny(
+      fcitx::CapabilityFlag::PasswordOrSensitive);
+}
+
+LlmClientConfig McBopomofoEngine::llmClientConfig(
+    std::string systemPrompt) const {
+  LlmClientConfig config;
+  config.backend = config_.llmBackend.value();
+  config.model = config_.llmModel.value();
+  config.executable = config_.llmExecutable.value();
+  config.customCommand = config_.llmCustomCommand.value();
+  config.systemPrompt = std::move(systemPrompt);
+  return config;
+}
+
+void McBopomofoEngine::updateLlmConfig() {
+  LlmClientConfig conversion =
+      llmClientConfig(LlmCorrection::ConversionSystemPrompt());
+  LlmClientConfig proofreading =
+      llmClientConfig(LlmCorrection::ProofreadingSystemPrompt());
+
+  // The two features have clients of their own, so that a request of one
+  // never has to wait for a request of the other.
+  if (conversionClient_ == nullptr) {
+    conversionClient_ =
+        std::make_unique<LlmClient>(&instance_->eventLoop(), conversion);
+    proofreadingClient_ =
+        std::make_unique<LlmClient>(&instance_->eventLoop(), proofreading);
+  } else {
+    conversionClient_->setConfig(conversion);
+    proofreadingClient_->setConfig(proofreading);
+  }
+
+  if (!config_.llmConversionEnabled.value()) {
+    conversionTimer_->setEnabled(false);
+    conversionClient_->shutdown();
+  }
+  lastConversionPrompt_.clear();
+  if (config_.llmProofreadingMode.value() == LlmProofreadingMode::Off) {
+    invalidateProofreading();
+    proofreadingClient_->shutdown();
+  }
+}
+
+void McBopomofoEngine::restartTimer(fcitx::EventSourceTime* timer,
+                                    uint64_t usec) {
+  timer->setNextInterval(usec);
+  timer->setOneShot();
+}
+
+bool McBopomofoEngine::llmAvailable() const {
+  return llmConsecutiveFailures_ < kMaxLlmConsecutiveFailures ||
+         fcitx::now(CLOCK_MONOTONIC) >= llmRetryTime_;
+}
+
+void McBopomofoEngine::noteLlmResult(bool ok) {
+  if (ok) {
+    llmConsecutiveFailures_ = 0;
+    llmFailureNotified_ = false;
+    return;
+  }
+
+  ++llmConsecutiveFailures_;
+  if (llmConsecutiveFailures_ < kMaxLlmConsecutiveFailures) {
+    return;
+  }
+  llmRetryTime_ = fcitx::now(CLOCK_MONOTONIC) + kLlmRetryDelayUsec;
+  // Typing goes on as usual without the LLM, so say why nothing is being
+  // corrected, but only once.
+  if (!llmFailureNotified_ && notifications()) {
+    llmFailureNotified_ = true;
+    notifications()->call<fcitx::INotifications::showTip>(
+        "mcbopomofo-llm-failure", _("McBopomofo"), "fcitx_mcbopomofo",
+        _("AI correction is not working"),
+        _("The AI backend can't be started or returns errors. Check that "
+          "the claude or codex command is installed and logged in, or "
+          "change the backend in the settings."),
+        kLlmFailureNotificationTimeoutInMs);
+  }
+}
+
+void McBopomofoEngine::scheduleLlmConversion(fcitx::InputContext* context) {
+  if (!config_.llmConversionEnabled.value() || !llmAvailable() ||
+      keyHandler_->inputMode() != InputMode::McBopomofo ||
+      dynamic_cast<InputStates::Inputting*>(state_.get()) == nullptr ||
+      isSensitive(context)) {
+    conversionTimer_->setEnabled(false);
+    return;
+  }
+
+  conversionContext_ = context->watch();
+  // The user has started typing: have the backend ready by the first pause.
+  conversionClient_->prewarm();
+  restartTimer(
+      conversionTimer_.get(),
+      static_cast<uint64_t>(config_.llmConversionDelay.value()) * kUsecPerMsec);
+}
+
+void McBopomofoEngine::requestLlmConversion() {
+  auto* context = conversionContext_.get();
+  if (context == nullptr || !context->hasFocus() ||
+      dynamic_cast<InputStates::Inputting*>(state_.get()) == nullptr) {
+    return;
+  }
+
+  LlmConversionRequest request = keyHandler_->buildLlmConversionRequest();
+  std::string precedingText = textBeforeComposingBuffer(context);
+  // A single character can only be judged by what comes before it.
+  if (request.freeSlotCount == 0 ||
+      (request.freeSlotCount == 1 && precedingText.empty())) {
+    return;
+  }
+
+  std::string prompt =
+      LlmCorrection::BuildConversionPrompt(request, precedingText);
+  if (prompt == lastConversionPrompt_) {
+    return;
+  }
+  lastConversionPrompt_ = prompt;
+  conversionClient_->request(
+      prompt, [this, request, precedingText](bool ok, const std::string& text) {
+        handleLlmConversionResult(request, precedingText, ok, text);
+      });
+}
+
+void McBopomofoEngine::handleLlmConversionResult(
+    const LlmConversionRequest& request, const std::string& precedingText,
+    bool ok, const std::string& text) {
+  noteLlmResult(ok);
+  if (!ok) {
+    // Allow the same question to be asked again.
+    lastConversionPrompt_.clear();
+    return;
+  }
+
+  // The answer is only applied if the user is still typing, and not while
+  // the user is doing something else such as choosing a candidate.
+  auto* context = conversionContext_.get();
+  if (context == nullptr || !context->hasFocus() ||
+      dynamic_cast<InputStates::Inputting*>(state_.get()) == nullptr) {
+    return;
+  }
+
+  std::vector<LlmConversionChange> changes = keyHandler_->applyLlmConversion(
+      request, LlmCorrection::CleanResponse(text));
+  if (changes.empty()) {
+    return;
+  }
+
+  // The buffer as it's now is what the LLM has answered for, so don't ask
+  // again, unless the user has typed more in the meantime.
+  LlmConversionRequest current = keyHandler_->buildLlmConversionRequest();
+  if (current.readings == request.readings) {
+    lastConversionPrompt_ =
+        LlmCorrection::BuildConversionPrompt(current, precedingText);
+  }
+
+  // Tell the user what has changed, since it's easy to miss.
+  std::string tooltip;
+  for (const auto& change : changes) {
+    tooltip += tooltip.empty() ? "AI: " : ", ";
+    tooltip += change.before + "→" + change.after;
+  }
+  auto inputting = keyHandler_->buildInputtingState();
+  if (!inputting->tooltip.empty()) {
+    tooltip = inputting->tooltip + " / " + tooltip;
+  }
+  enterNewState(context, std::make_unique<InputStates::Inputting>(
+                             inputting->composingBuffer, inputting->cursorIndex,
+                             tooltip));
+}
+
+static std::string LastLineBeforeCursor(fcitx::InputContext* context) {
+  if (!context->capabilityFlags().test(
+          fcitx::CapabilityFlag::SurroundingText) ||
+      !context->surroundingText().isValid()) {
+    return "";
+  }
+  const auto& surrounding = context->surroundingText();
+  std::string before =
+      SubstringToCodePoints(surrounding.text(), surrounding.cursor());
+  size_t newline = before.find_last_of("\r\n");
+  return newline == std::string::npos ? before : before.substr(newline + 1);
+}
+
+std::string McBopomofoEngine::textBeforeComposingBuffer(
+    fcitx::InputContext* context) const {
+  if (proofreadingContext_.get() == context && !recentText_.empty()) {
+    return LlmCorrection::LastCodePoints(recentText_, kLlmContextCodePoints);
+  }
+  return LlmCorrection::LastCodePoints(LastLineBeforeCursor(context),
+                                       kLlmContextCodePoints);
+}
+
+void McBopomofoEngine::noteCommittedText(fcitx::InputContext* context,
+                                         const std::string& text,
+                                         bool mayProofread) {
+  if (text.empty()) {
+    return;
+  }
+  if (isSensitive(context)) {
+    invalidateProofreading();
+    return;
+  }
+  if (proofreadingContext_.get() != context) {
+    invalidateProofreading();
+    proofreadingContext_ = context->watch();
+  }
+
+  recentText_ = LlmCorrection::LastCodePoints(recentText_ + text,
+                                              kMaxRecentTextCodePoints);
+  if (proofreadingRequest_.has_value()) {
+    proofreadingRequest_->after += text;
+  }
+  if (proofreadingSuggestion_.has_value()) {
+    proofreadingSuggestion_->after += text;
+  }
+
+  if (mayProofread &&
+      config_.llmProofreadingMode.value() == LlmProofreadingMode::Automatic) {
+    // Wait a little, in case more text follows right away.
+    restartTimer(proofreadingTimer_.get(), kProofreadingDelayUsec);
+  }
+}
+
+void McBopomofoEngine::notePassedThroughKey(fcitx::InputContext* context,
+                                            const fcitx::Key& key) {
+  if (key.isModifier() || proofreadingContext_.get() == nullptr) {
+    return;
+  }
+  if (proofreadingContext_.get() != context ||
+      key.states().testAny(fcitx::KeyStates{fcitx::KeyState::Ctrl,
+                                            fcitx::KeyState::Alt,
+                                            fcitx::KeyState::Super})) {
+    invalidateProofreading();
+    return;
+  }
+
+  if (key.sym() == FcitxKey_BackSpace) {
+    // The application deletes the character before the cursor.
+    std::vector<std::string> codePoints = Split(recentText_);
+    dropProofreadingResults();
+    if (codePoints.size() <= 1) {
+      invalidateProofreading();
+      return;
+    }
+    recentText_.resize(recentText_.length() - codePoints.back().length());
+    return;
+  }
+
+  // The application inserts the character of the key, such as a space or an
+  // uppercase letter.
+  std::string character = fcitx::Key::keySymToUTF8(key.sym());
+  constexpr unsigned char kFirstPrintable = 0x20;
+  constexpr unsigned char kDelete = 0x7f;
+  if (!character.empty() &&
+      static_cast<unsigned char>(character[0]) >= kFirstPrintable &&
+      static_cast<unsigned char>(character[0]) != kDelete) {
+    noteCommittedText(context, character, /*mayProofread=*/false);
+    return;
+  }
+
+  // Anything else, such as Enter or an arrow key, may move the cursor.
+  invalidateProofreading();
+}
+
+void McBopomofoEngine::dropProofreadingResults() {
+  proofreadingRequest_.reset();
+  proofreadingSuggestion_.reset();
+  applyProofreadingWhenReady_ = false;
+  proofreadingTimer_->setEnabled(false);
+  if (proofreadingClient_ != nullptr) {
+    proofreadingClient_->cancel();
+  }
+  clearNotice();
+}
+
+void McBopomofoEngine::invalidateProofreading() {
+  dropProofreadingResults();
+  recentText_.clear();
+  lastProofreadTarget_.clear();
+  proofreadingContext_.unwatch();
+}
+
+bool McBopomofoEngine::handleProofreadingKey(fcitx::InputContext* context) {
+  if (config_.llmProofreadingMode.value() == LlmProofreadingMode::Off ||
+      isSensitive(context)) {
+    return false;
+  }
+  // Not while a candidate panel or the like is open. Committing is where the
+  // state machine rests after a commit, so it counts as having no buffer.
+  if (dynamic_cast<InputStates::Empty*>(state_.get()) == nullptr &&
+      dynamic_cast<InputStates::Committing*>(state_.get()) == nullptr &&
+      dynamic_cast<InputStates::Inputting*>(state_.get()) == nullptr) {
+    return false;
+  }
+
+  bool sameContext = proofreadingContext_.get() == context;
+  if (sameContext && proofreadingSuggestion_.has_value()) {
+    applyProofreading(context);
+    return true;
+  }
+  if (sameContext && proofreadingRequest_.has_value()) {
+    applyProofreadingWhenReady_ = true;
+    showNotice(context, _("AI: proofreading..."), kWaitingNoticeUsec);
+    return true;
+  }
+
+  // Nothing is known about the text before the cursor: ask the application.
+  if (!sameContext || recentText_.empty()) {
+    std::string line = LastLineBeforeCursor(context);
+    if (line.empty()) {
+      return false;
+    }
+    invalidateProofreading();
+    proofreadingContext_ = context->watch();
+    recentText_ = LlmCorrection::LastCodePoints(line, kMaxRecentTextCodePoints);
+  }
+
+  // The user asks for it, so proofread even what has been proofread. The
+  // request may fail at once, in which case the flag is already cleared and
+  // the failure is already shown when startProofreading() returns.
+  lastProofreadTarget_.clear();
+  applyProofreadingWhenReady_ = true;
+  if (!startProofreading(context)) {
+    applyProofreadingWhenReady_ = false;
+    return false;
+  }
+  if (proofreadingRequest_.has_value()) {
+    showNotice(context, _("AI: proofreading..."), kWaitingNoticeUsec);
+  }
+  return true;
+}
+
+bool McBopomofoEngine::startProofreading(fcitx::InputContext* context) {
+  if (config_.llmProofreadingMode.value() == LlmProofreadingMode::Off ||
+      isSensitive(context) || proofreadingContext_.get() != context) {
+    return false;
+  }
+  // When the user asks, try even if the LLM has been failing.
+  if (!applyProofreadingWhenReady_ && !llmAvailable()) {
+    return false;
+  }
+
+  std::string target =
+      LlmCorrection::LastCodePoints(recentText_, kProofreadingTargetCodePoints);
+  // Text without any Chinese character has nothing for us to correct.
+  bool allAscii = std::all_of(target.cbegin(), target.cend(), [](char c) {
+    return static_cast<unsigned char>(c) < 0x80;
+  });
+  if (allAscii || CodePointCount(target) < 2 ||
+      target == lastProofreadTarget_) {
+    return false;
+  }
+  lastProofreadTarget_ = target;
+
+  std::string precedingText = LlmCorrection::LastCodePoints(
+      recentText_.substr(0, recentText_.length() - target.length()),
+      kLlmContextCodePoints);
+  proofreadingRequest_ = Proofreading{target, "", ""};
+  proofreadingClient_->request(
+      LlmCorrection::BuildProofreadingPrompt(precedingText, target),
+      [this, target](bool ok, const std::string& text) {
+        handleProofreadingResult(target, ok, text);
+      });
+  return true;
+}
+
+void McBopomofoEngine::handleProofreadingResult(const std::string& target,
+                                                bool ok,
+                                                const std::string& text) {
+  noteLlmResult(ok);
+  // The answer is for a request that has been dropped or replaced.
+  if (!proofreadingRequest_.has_value() ||
+      proofreadingRequest_->target != target) {
+    return;
+  }
+  Proofreading proofreading = std::move(*proofreadingRequest_);
+  proofreadingRequest_.reset();
+  bool apply = applyProofreadingWhenReady_;
+  applyProofreadingWhenReady_ = false;
+
+  auto* context = proofreadingContext_.get();
+  if (context == nullptr) {
+    invalidateProofreading();
+    return;
+  }
+
+  std::string corrected = ok ? LlmCorrection::CleanResponse(text) : "";
+  if (ok && LlmCorrection::IsPlausibleProofreading(target, corrected)) {
+    proofreading.corrected = corrected;
+    proofreadingSuggestion_ = std::move(proofreading);
+    if (apply) {
+      applyProofreading(context);
+      return;
+    }
+    const auto& keys = config_.llmProofreadingKey.value();
+    std::string notice =
+        "AI: " + LlmCorrection::DescribeCorrection(target, corrected);
+    if (!keys.empty()) {
+      notice +=
+          "  [" + keys[0].toString(fcitx::KeyStringFormat::Localized) + "]";
+    }
+    showNotice(context, notice, kSuggestionNoticeUsec);
+    return;
+  }
+
+  if (ok) {
+    // The newer text has nothing to correct: an older suggestion is void.
+    proofreadingSuggestion_.reset();
+    clearNotice();
+  } else {
+    lastProofreadTarget_.clear();
+  }
+  if (apply) {
+    showNotice(context,
+               ok ? _("AI: nothing to correct") : _("AI: proofreading failed"),
+               kShortNoticeUsec);
+  }
+}
+
+void McBopomofoEngine::applyProofreading(fcitx::InputContext* context) {
+  if (!proofreadingSuggestion_.has_value()) {
+    return;
+  }
+  Proofreading suggestion = std::move(*proofreadingSuggestion_);
+  proofreadingSuggestion_.reset();
+  clearNotice();
+
+  // Only the end of the text can be edited, so everything from the first
+  // changed character on is deleted and typed again, including what was
+  // committed after the proofread text.
+  std::string original = suggestion.target + suggestion.after;
+  std::string corrected = suggestion.corrected + suggestion.after;
+  LlmCorrection::TailEdit edit =
+      LlmCorrection::ComputeTailEdit(original, corrected);
+  if (!LlmCorrection::EndsWith(recentText_, original) ||
+      edit.deletedCodePoints > kMaxProofreadingDeletedCodePoints) {
+    dropProofreadingResults();
+    return;
+  }
+
+  // The application must not have a preedit while its text is edited. The
+  // composing buffer is put back once we are done.
+  bool isInputting =
+      dynamic_cast<InputStates::Inputting*>(state_.get()) != nullptr;
+  if (isInputting &&
+      context->capabilityFlags().test(fcitx::CapabilityFlag::Preedit)) {
+    context->inputPanel().setClientPreedit(fcitx::Text{});
+    context->updatePreedit();
+  }
+
+  bool applied = false;
+  auto count = static_cast<unsigned int>(edit.deletedCodePoints);
+  if (context->capabilityFlags().test(fcitx::CapabilityFlag::SurroundingText) &&
+      context->surroundingText().isValid()) {
+    // The application tells us its text: delete only if it's what we expect.
+    const auto& surrounding = context->surroundingText();
+    std::string before =
+        SubstringToCodePoints(surrounding.text(), surrounding.cursor());
+    if (surrounding.cursor() == surrounding.anchor() &&
+        LlmCorrection::EndsWith(before, edit.deleted)) {
+      if (count > 0) {
+        context->deleteSurroundingText(-static_cast<int>(count), count);
+      }
+      applied = true;
+    }
+  } else {
+    // The application doesn't tell us its text, which is typical of
+    // terminals. Every key since the commit has gone through us, so the
+    // text is still before the cursor: delete it like the user would.
+    for (unsigned int i = 0; i < count; ++i) {
+      context->forwardKey(fcitx::Key(FcitxKey_BackSpace), /*isRelease=*/false);
+      context->forwardKey(fcitx::Key(FcitxKey_BackSpace), /*isRelease=*/true);
+    }
+    applied = true;
+  }
+
+  if (applied) {
+    context->commitString(edit.inserted);
+    recentText_ =
+        recentText_.substr(0, recentText_.length() - original.length()) +
+        corrected;
+    lastProofreadTarget_ = LlmCorrection::LastCodePoints(
+        recentText_, kProofreadingTargetCodePoints);
+    showNotice(context,
+               "AI ✓ " + LlmCorrection::DescribeCorrection(
+                             suggestion.target, suggestion.corrected),
+               kShortNoticeUsec);
+  } else {
+    invalidateProofreading();
+    proofreadingContext_ = context->watch();
+    showNotice(context, _("AI: the text has changed, nothing was corrected"),
+               kShortNoticeUsec);
+  }
+
+  if (isInputting) {
+    enterNewState(context, keyHandler_->buildInputtingState());
+  }
+}
+
+void McBopomofoEngine::showNotice(fcitx::InputContext* context,
+                                  const std::string& text, uint64_t usec) {
+  notice_ = text;
+  updateNoticeInPanel(context);
+  restartTimer(noticeTimer_.get(), usec);
+}
+
+void McBopomofoEngine::clearNotice() {
+  if (notice_.empty()) {
+    return;
+  }
+  notice_.clear();
+  noticeTimer_->setEnabled(false);
+  if (auto* context = proofreadingContext_.get()) {
+    context->inputPanel().setAuxUp(fcitx::Text{});
+    context->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
+  }
+}
+
+void McBopomofoEngine::updateNoticeInPanel(fcitx::InputContext* context) {
+  if (notice_.empty() || proofreadingContext_.get() != context) {
+    return;
+  }
+  context->inputPanel().setAuxUp(fcitx::Text(notice_));
+  context->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
+}
+
+#pragma endregion LLM
 
 FCITX_ADDON_FACTORY(McBopomofoEngineFactory);
 

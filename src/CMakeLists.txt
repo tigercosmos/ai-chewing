@@ -44,6 +44,10 @@ set(MCBOPOMOFO_LIB_SOURCES
     KeyHandler.h
     LanguageModelLoader.cpp
     LanguageModelLoader.h
+    LlmClient.cpp
+    LlmClient.h
+    LlmCorrection.cpp
+    LlmCorrection.h
     Log.cpp
     Log.h
     TimestampedPath.h
@@ -124,7 +128,7 @@ if (ENABLE_TEST)
         endif()
 
         # Test target declarations.
-        add_executable(McBopomofoTest KeyHandlerTest.cpp TimestampedPathTest.cpp)
+        add_executable(McBopomofoTest KeyHandlerTest.cpp LlmClientTest.cpp LlmCorrectionTest.cpp TimestampedPathTest.cpp)
         target_compile_options(McBopomofoTest PRIVATE -Wno-unknown-pragmas)
         target_link_libraries(McBopomofoTest PRIVATE Fcitx5::Core GTest::gtest_main GTest::gmock_main McBopomofoLib fmt::fmt ${JSONC_LIBRARIES})
         target_include_directories(McBopomofoTest PRIVATE Fcitx5::Core fmt::fmt)
@@ -133,6 +137,34 @@ if (ENABLE_TEST)
 
         include(GoogleTest)
         gtest_discover_tests(McBopomofoTest)
+
+        # An end-to-end test that runs the addon in a real fcitx5 instance. It
+        # needs the test frontend that comes with fcitx5.
+        find_package(Fcitx5ModuleTestFrontend QUIET)
+        get_target_property(FCITX5_CORE_LOCATION Fcitx5::Core LOCATION)
+        get_filename_component(FCITX5_CORE_LIBDIR "${FCITX5_CORE_LOCATION}" DIRECTORY)
+        set(FCITX5_SYSTEM_ADDON_DIR "${FCITX5_CORE_LIBDIR}/fcitx5")
+        if (Fcitx5ModuleTestFrontend_FOUND AND EXISTS "${FCITX5_SYSTEM_ADDON_DIR}/libtestfrontend.so")
+                set(ENGINE_TEST_DATA_DIR "${CMAKE_CURRENT_BINARY_DIR}/engine-test-data")
+                configure_file(../data/data.txt "${ENGINE_TEST_DATA_DIR}/data/mcbopomofo-data.txt" COPYONLY)
+                file(WRITE "${ENGINE_TEST_DATA_DIR}/addon/testfrontend.conf"
+                        "[Addon]\nName=testfrontend\nType=SharedLibrary\nLibrary=libtestfrontend\nCategory=Frontend\nConfigurable=False\n")
+                file(WRITE "${ENGINE_TEST_DATA_DIR}/addon/mcbopomofo.conf"
+                        "[Addon]\nName=McBopomofo\nCategory=InputMethod\nLibrary=mcbopomofo\nType=SharedLibrary\nOnDemand=True\nConfigurable=True\n")
+                file(WRITE "${ENGINE_TEST_DATA_DIR}/inputmethod/mcbopomofo.conf"
+                        "[InputMethod]\nName=McBopomofo\nLabel=麥\nLangCode=zh_TW\nAddon=mcbopomofo\nConfigurable=True\n")
+
+                add_executable(McBopomofoEngineTest McBopomofoEngineTest.cpp)
+                target_link_libraries(McBopomofoEngineTest PRIVATE Fcitx5::Core Fcitx5::Module::TestFrontend)
+                target_compile_definitions(McBopomofoEngineTest PRIVATE
+                        TESTING_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+                        TESTING_ADDON_DIRS={"${CMAKE_CURRENT_BINARY_DIR}","${FCITX5_SYSTEM_ADDON_DIR}"}
+                        TESTING_DATA_DIR="${ENGINE_TEST_DATA_DIR}")
+                add_dependencies(McBopomofoEngineTest mcbopomofo)
+                add_test(NAME McBopomofoEngineTest COMMAND McBopomofoEngineTest)
+        else ()
+                MESSAGE(STATUS "fcitx5 test frontend not found, skipping McBopomofoEngineTest")
+        endif ()
 
         add_custom_target(
                 runTest
