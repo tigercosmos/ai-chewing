@@ -1,7 +1,0 @@
-[InputMethod]
-Name=McBopomofo
-Icon=fcitx_mcbopomofo
-Label=麥
-LangCode=zh_TW
-Addon=mcbopomofo
-Configurable=True

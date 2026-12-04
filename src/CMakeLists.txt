@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.12)
-project(mcbopomofo VERSION 3.1.1)
+project(aichewing VERSION 3.1.1)
 
 set(CMAKE_CXX_STANDARD 20)
 set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC")
@@ -65,7 +65,7 @@ add_library(McBopomofoLib ${MCBOPOMOFO_LIB_SOURCES})
 target_compile_options(McBopomofoLib PRIVATE -Wno-unknown-pragmas)
 target_link_libraries(McBopomofoLib PRIVATE Fcitx5::Utils ICU::uc ICU::i18n ${JSONC_LIBRARIES} gramambular2_lib McBopomofoLMLib MandarinLib ChineseNumbersLib RomanNumbersLib Big5UtilsLib BopomofoBraille)
 target_include_directories(McBopomofoLib PRIVATE Fcitx5::Utils)
-target_compile_definitions(McBopomofoLib PRIVATE FCITX_GETTEXT_DOMAIN=\"fcitx5-mcbopomofo\")
+target_compile_definitions(McBopomofoLib PRIVATE FCITX_GETTEXT_DOMAIN=\"fcitx5-aichewing\")
 
 if (ENABLE_CLANG_TIDY)
     set_target_properties(McBopomofoLib PROPERTIES CXX_CLANG_TIDY "${CLANG_TIDY_COMMAND}")
@@ -78,31 +78,30 @@ include_directories(ChineseNumbers)
 include_directories(RomanNumbers)
 include_directories(Big5Utils)
 
-add_library(mcbopomofo MODULE McBopomofo.cpp)
-target_compile_options(mcbopomofo PRIVATE -Wno-unknown-pragmas)
-target_link_libraries(mcbopomofo PRIVATE Fcitx5::Core Fcitx5::Module::Notifications McBopomofoLib fmt::fmt ${JSONC_LIBRARIES})
-target_include_directories(mcbopomofo PRIVATE Fcitx5::Core Fcitx5::Module::Notifications fmt::fmt)
-set_target_properties(mcbopomofo PROPERTIES PREFIX "")
-target_compile_definitions(mcbopomofo PRIVATE FCITX_GETTEXT_DOMAIN=\"fcitx5-mcbopomofo\")
-install(TARGETS mcbopomofo DESTINATION "${FCITX_INSTALL_LIBDIR}/fcitx5")
+add_library(aichewing MODULE McBopomofo.cpp)
+target_compile_options(aichewing PRIVATE -Wno-unknown-pragmas)
+target_link_libraries(aichewing PRIVATE Fcitx5::Core Fcitx5::Module::Notifications McBopomofoLib fmt::fmt ${JSONC_LIBRARIES})
+target_include_directories(aichewing PRIVATE Fcitx5::Core Fcitx5::Module::Notifications fmt::fmt)
+set_target_properties(aichewing PROPERTIES PREFIX "")
+target_compile_definitions(aichewing PRIVATE FCITX_GETTEXT_DOMAIN=\"fcitx5-aichewing\")
+install(TARGETS aichewing DESTINATION "${FCITX_INSTALL_LIBDIR}/fcitx5")
 
 if (ENABLE_CLANG_TIDY)
-    set_target_properties(mcbopomofo PROPERTIES CXX_CLANG_TIDY "${CLANG_TIDY_COMMAND}")
+    set_target_properties(aichewing PROPERTIES CXX_CLANG_TIDY "${CLANG_TIDY_COMMAND}")
 endif ()
 
 # Addon config file
 # We need additional layer of conversion because we want PROJECT_VERSION in it.
-configure_file(mcbopomofo-addon.conf.in.in mcbopomofo-addon.conf.in)
-fcitx5_translate_desktop_file("${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo-addon.conf.in" mcbopomofo-addon.conf PO_DIRECTORY "${CMAKE_SOURCE_DIR}/po")
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo-addon.conf" RENAME mcbopomofo.conf DESTINATION "${FCITX_INSTALL_PKGDATADIR}/addon")
+configure_file(aichewing-addon.conf.in.in aichewing-addon.conf.in)
+fcitx5_translate_desktop_file("${CMAKE_CURRENT_BINARY_DIR}/aichewing-addon.conf.in" aichewing-addon.conf PO_DIRECTORY "${CMAKE_SOURCE_DIR}/po")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/aichewing-addon.conf" RENAME aichewing.conf DESTINATION "${FCITX_INSTALL_PKGDATADIR}/addon")
 
 # Input Method registration file
-configure_file(mcbopomofo.conf.in.in mcbopomofo.conf.in)
-fcitx5_translate_desktop_file("${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo.conf.in" mcbopomofo.conf PO_DIRECTORY "${CMAKE_SOURCE_DIR}/po")
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo.conf" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/inputmethod")
-configure_file(mcbopomofo-plain.conf.in.in mcbopomofo-plain.conf.in)
-fcitx5_translate_desktop_file("${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo-plain.conf.in" mcbopomofo-plain.conf PO_DIRECTORY "${CMAKE_SOURCE_DIR}/po")
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo-plain.conf" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/inputmethod")
+configure_file(aichewing.conf.in.in aichewing.conf.in)
+fcitx5_translate_desktop_file("${CMAKE_CURRENT_BINARY_DIR}/aichewing.conf.in" aichewing.conf PO_DIRECTORY "${CMAKE_SOURCE_DIR}/po")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/aichewing.conf" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/inputmethod")
+# The Plain Bopomofo input method (aichewing-plain.conf.in.in) is not
+# installed: it has no LLM features, and McBopomofo already provides it.
 
 if (ENABLE_TEST)
         enable_testing()
@@ -146,13 +145,13 @@ if (ENABLE_TEST)
         set(FCITX5_SYSTEM_ADDON_DIR "${FCITX5_CORE_LIBDIR}/fcitx5")
         if (Fcitx5ModuleTestFrontend_FOUND AND EXISTS "${FCITX5_SYSTEM_ADDON_DIR}/libtestfrontend.so")
                 set(ENGINE_TEST_DATA_DIR "${CMAKE_CURRENT_BINARY_DIR}/engine-test-data")
-                configure_file(../data/data.txt "${ENGINE_TEST_DATA_DIR}/data/mcbopomofo-data.txt" COPYONLY)
+                configure_file(../data/data.txt "${ENGINE_TEST_DATA_DIR}/data/aichewing-data.txt" COPYONLY)
                 file(WRITE "${ENGINE_TEST_DATA_DIR}/addon/testfrontend.conf"
                         "[Addon]\nName=testfrontend\nType=SharedLibrary\nLibrary=libtestfrontend\nCategory=Frontend\nConfigurable=False\n")
-                file(WRITE "${ENGINE_TEST_DATA_DIR}/addon/mcbopomofo.conf"
-                        "[Addon]\nName=McBopomofo\nCategory=InputMethod\nLibrary=mcbopomofo\nType=SharedLibrary\nOnDemand=True\nConfigurable=True\n")
-                file(WRITE "${ENGINE_TEST_DATA_DIR}/inputmethod/mcbopomofo.conf"
-                        "[InputMethod]\nName=McBopomofo\nLabel=麥\nLangCode=zh_TW\nAddon=mcbopomofo\nConfigurable=True\n")
+                file(WRITE "${ENGINE_TEST_DATA_DIR}/addon/aichewing.conf"
+                        "[Addon]\nName=AIChewing\nCategory=InputMethod\nLibrary=aichewing\nType=SharedLibrary\nOnDemand=True\nConfigurable=True\n")
+                file(WRITE "${ENGINE_TEST_DATA_DIR}/inputmethod/aichewing.conf"
+                        "[InputMethod]\nName=AIChewing\nLabel=AI\nLangCode=zh_TW\nAddon=aichewing\nConfigurable=True\n")
 
                 add_executable(McBopomofoEngineTest McBopomofoEngineTest.cpp)
                 target_link_libraries(McBopomofoEngineTest PRIVATE Fcitx5::Core Fcitx5::Module::TestFrontend)
@@ -160,7 +159,7 @@ if (ENABLE_TEST)
                         TESTING_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}"
                         TESTING_ADDON_DIRS={"${CMAKE_CURRENT_BINARY_DIR}","${FCITX5_SYSTEM_ADDON_DIR}"}
                         TESTING_DATA_DIR="${ENGINE_TEST_DATA_DIR}")
-                add_dependencies(McBopomofoEngineTest mcbopomofo)
+                add_dependencies(McBopomofoEngineTest aichewing)
                 add_test(NAME McBopomofoEngineTest COMMAND McBopomofoEngineTest)
         else ()
                 MESSAGE(STATUS "fcitx5 test frontend not found, skipping McBopomofoEngineTest")

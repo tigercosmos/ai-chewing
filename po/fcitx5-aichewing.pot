@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR OpenVanilla
-# This file is distributed under the same license as the fcitx5-mcbopomofo package.
+# This file is distributed under the same license as the fcitx5-aichewing package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: fcitx5-mcbopomofo\n"
+"Project-Id-Version: fcitx5-aichewing\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:01+0900\n"
+"POT-Creation-Date: 2026-12-04 16:18+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -115,9 +115,9 @@ msgid "Full Width Punctuation"
 msgstr ""
 
 #: src/McBopomofo.cpp:508 src/McBopomofo.cpp:537 src/McBopomofo.cpp:569
-#: src/McBopomofo.cpp:2079 src/McBopomofo.cpp:2169 src/mcbopomofo.conf.in.in:3
-#: src/mcbopomofo-addon.conf.in.in:3
-msgid "McBopomofo"
+#: src/McBopomofo.cpp:2079 src/McBopomofo.cpp:2169 src/aichewing.conf.in.in:3
+#: src/aichewing-addon.conf.in.in:3
+msgid "AIChewing"
 msgstr ""
 
 #: src/McBopomofo.cpp:512
@@ -555,18 +555,14 @@ msgstr ""
 msgid "Look up \"{0}\" in {1}"
 msgstr ""
 
-#: src/mcbopomofo-plain.conf.in.in:3
-msgid "PlainBopomofo"
+#: src/aichewing-addon.conf.in.in:4
+msgid "AIChewing Input Method For Fcitx"
 msgstr ""
 
-#: src/mcbopomofo-addon.conf.in.in:4
-msgid "McBopomofo Input Method For Fcitx"
+#: org.fcitx.Fcitx5.Addon.AIChewing.metainfo.xml.in:7
+msgid "AIChewing for Fcitx 5"
 msgstr ""
 
-#: org.fcitx.Fcitx5.Addon.McBopomofo.metainfo.xml.in:7
-msgid "McBopomofo for Fcitx 5"
-msgstr ""
-
-#: org.fcitx.Fcitx5.Addon.McBopomofo.metainfo.xml.in:8
+#: org.fcitx.Fcitx5.Addon.AIChewing.metainfo.xml.in:8
 msgid "A Bopomofo input method that picks phrases intelligently"
 msgstr ""

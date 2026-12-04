@@ -90,7 +90,7 @@ std::string WorkingDirectory() {
   } else {
     return "/";
   }
-  std::string dir = base + "/mcbopomofo-llm";
+  std::string dir = base + "/aichewing-llm";
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
   return ec ? "/" : dir;

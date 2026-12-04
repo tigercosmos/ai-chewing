@@ -1,9 +1,9 @@
 [Addon]
-Name=McBopomofo
-Comment=McBopomofo Input Method For Fcitx
+Name=AIChewing
+Comment=AIChewing Input Method For Fcitx
 Category=InputMethod
 Version=@PROJECT_VERSION@
-Library=mcbopomofo
+Library=aichewing
 Type=SharedLibrary
 OnDemand=True
 Configurable=True

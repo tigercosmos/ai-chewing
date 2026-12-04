@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component type="addon">
-  <id>org.fcitx.Fcitx5.Addon.McBopomofo</id>
+  <id>org.fcitx.Fcitx5.Addon.AIChewing</id>
   <extends>org.fcitx.Fcitx5</extends>
   <metadata_license>MIT</metadata_license>
   <project_license>MIT</project_license>
-  <name>McBopomofo for Fcitx 5</name>
+  <name>AIChewing for Fcitx 5</name>
   <summary>A Bopomofo input method that picks phrases intelligently</summary>
   <developer id="org.openvanilla.mcbopomofo">
     <name>The McBopomofo Authors</name>

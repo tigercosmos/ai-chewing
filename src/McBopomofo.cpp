@@ -47,7 +47,7 @@
 
 namespace McBopomofo {
 
-constexpr char kConfigPath[] = "conf/mcbopomofo.conf";
+constexpr char kConfigPath[] = "conf/aichewing.conf";
 
 // These two are used to determine whether Shift-[1-9] is pressed.
 constexpr int kFcitxRawKeycode_1 = 10;
@@ -505,8 +505,8 @@ McBopomofoEngine::McBopomofoEngine(fcitx::Instance* instance)
 
         if (notifications()) {
           notifications()->call<fcitx::INotifications::showTip>(
-              "mcbopomofo-half-width-punctuation-toggle", _("McBopomofo"),
-              "fcitx_mcbopomofo",
+              "aichewing-half-width-punctuation-toggle", _("AIChewing"),
+              "fcitx_aichewing",
               enabled ? _("Half Width Punctuation")
                       : _("Full Width Punctuation"),
               enabled ? _("Now using half width punctuation")
@@ -515,7 +515,7 @@ McBopomofoEngine::McBopomofoEngine(fcitx::Instance* instance)
         }
       });
   instance_->userInterfaceManager().registerAction(
-      "mcbopomofo-half-width-punctuation", halfWidthPunctuationAction_.get());
+      "aichewing-half-width-punctuation", halfWidthPunctuationAction_.get());
 
   associatedPhrasesAction_ = std::make_unique<fcitx::SimpleAction>();
   associatedPhrasesAction_->connect<fcitx::SimpleAction::Activated>(
@@ -534,8 +534,8 @@ McBopomofoEngine::McBopomofoEngine(fcitx::Instance* instance)
         if (notifications()) {
           auto mode = keyHandler_->inputMode();
           notifications()->call<fcitx::INotifications::showTip>(
-              "mcbopomofo-associated-phrases-toggle", _("McBopomofo"),
-              "fcitx_mcbopomofo",
+              "aichewing-associated-phrases-toggle", _("AIChewing"),
+              "fcitx_aichewing",
               enabled ? _("Associated Phrases On")
                       : _("Associated Phrases Off"),
               enabled ? mode == InputMode::McBopomofo
@@ -547,7 +547,7 @@ McBopomofoEngine::McBopomofoEngine(fcitx::Instance* instance)
         }
       });
   instance_->userInterfaceManager().registerAction(
-      "mcbopomofo-associated-phrases", associatedPhrasesAction_.get());
+      "aichewing-associated-phrases", associatedPhrasesAction_.get());
 
   bopomofoFontAnnotationSupportAction_ =
       std::make_unique<fcitx::SimpleAction>();
@@ -565,8 +565,8 @@ McBopomofoEngine::McBopomofoEngine(fcitx::Instance* instance)
 
         if (notifications()) {
           notifications()->call<fcitx::INotifications::showTip>(
-              "mcbopomofo-bopomofo-font-annotation-support-toggle",
-              _("McBopomofo"), "fcitx_mcbopomofo",
+              "aichewing-bopomofo-font-annotation-support-toggle",
+              _("AIChewing"), "fcitx_aichewing",
               _("Bopomofo Font Annotation Support"),
               enabled ? _("Additional Unicode characters are used to "
                           "support Bopomofo annotations")
@@ -575,7 +575,7 @@ McBopomofoEngine::McBopomofoEngine(fcitx::Instance* instance)
         }
       });
   instance_->userInterfaceManager().registerAction(
-      "mcbopomofo-bopomofo-font-annotation-support-toggle",
+      "aichewing-bopomofo-font-annotation-support-toggle",
       bopomofoFontAnnotationSupportAction_.get());
 
   editUserPhrasesAction_ = std::make_unique<fcitx::SimpleAction>();
@@ -586,7 +586,7 @@ McBopomofoEngine::McBopomofoEngine(fcitx::Instance* instance)
                              languageModelLoader_->userPhrasesPath()});
       });
   instance_->userInterfaceManager().registerAction(
-      "mcbopomofo-user-phrases-edit", editUserPhrasesAction_.get());
+      "aichewing-user-phrases-edit", editUserPhrasesAction_.get());
 
   excludedPhrasesAction_ = std::make_unique<fcitx::SimpleAction>();
   excludedPhrasesAction_->setShortText(_("Edit Excluded Phrases"));
@@ -596,7 +596,7 @@ McBopomofoEngine::McBopomofoEngine(fcitx::Instance* instance)
                              languageModelLoader_->excludedPhrasesPath()});
       });
   instance_->userInterfaceManager().registerAction(
-      "mcbopomofo-user-excluded-phrases-edit", excludedPhrasesAction_.get());
+      "aichewing-user-excluded-phrases-edit", excludedPhrasesAction_.get());
 
   auto makeTimer = [this](std::function<void()> callback) {
     auto timer = instance_->eventLoop().addTimeEvent(
@@ -643,7 +643,7 @@ void McBopomofoEngine::reloadConfig() {
 
 void McBopomofoEngine::activate(const fcitx::InputMethodEntry& entry,
                                 fcitx::InputContextEvent& event) {
-  McBopomofo::InputMode mode = entry.uniqueName() == "mcbopomofo-plain"
+  McBopomofo::InputMode mode = entry.uniqueName() == "aichewing-plain"
                                    ? McBopomofo::InputMode::PlainBopomofo
                                    : McBopomofo::InputMode::McBopomofo;
 
@@ -2076,7 +2076,7 @@ void McBopomofoEngine::showAndClearUserFileIssues() {
 
   if (notifications()) {
     notifications()->call<fcitx::INotifications::showTip>(
-        "mcbopomofo-user-file-issues", _("McBopomofo"), "fcitx_mcbopomofo",
+        "aichewing-user-file-issues", _("AIChewing"), "fcitx_aichewing",
         _("Issues found in user files"), sst.str(),
         kFcitx5NotificationTimeoutInMs);
   } else {
@@ -2166,7 +2166,7 @@ void McBopomofoEngine::noteLlmResult(bool ok) {
   if (!llmFailureNotified_ && notifications()) {
     llmFailureNotified_ = true;
     notifications()->call<fcitx::INotifications::showTip>(
-        "mcbopomofo-llm-failure", _("McBopomofo"), "fcitx_mcbopomofo",
+        "aichewing-llm-failure", _("AIChewing"), "fcitx_aichewing",
         _("AI correction is not working"),
         _("The AI backend can't be started or returns errors. Check that "
           "the claude or codex command is installed and logged in, or "

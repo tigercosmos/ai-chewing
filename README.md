@@ -2,6 +2,15 @@
 
 本專案以 [fcitx5-mcbopomofo](https://github.com/openvanilla/fcitx5-mcbopomofo)（小麥注音輸入法 fcitx5 模組）為基底，加上用 LLM 修正選字的功能。LLM 透過你已經安裝並登入的 [Claude Code](https://claude.com/claude-code)（`claude -p`）或 [Codex CLI](https://github.com/openai/codex)（`codex exec`）執行，不需要另外設定 API key。原本小麥注音的功能都保留，說明見[下方](#fcitx5-mcbopomofo-小麥注音輸入法-fcitx5-模組)。
 
+安裝後的輸入法叫做 **AI注音**（AIChewing），可以和原本的小麥注音並存：程式庫、設定檔、資料檔、圖示和翻譯都用 `aichewing` 這個名字，不會覆蓋小麥注音的任何檔案。兩者的設定和使用者詞庫也是分開的：
+
+| | 小麥注音 | AI注音 |
+| --- | --- | --- |
+| 設定 | `~/.config/fcitx5/conf/mcbopomofo.conf` | `~/.config/fcitx5/conf/aichewing.conf` |
+| 使用者詞庫 | `~/.local/share/fcitx5/mcbopomofo/` | `~/.local/share/fcitx5/aichewing/` |
+
+想沿用小麥注音的使用者詞庫，把該目錄的內容複製到 AI注音的目錄即可。AI注音不另外安裝「傳統注音」，要用請用小麥注音的。
+
 ## AI 修正功能
 
 ### 打字時即時修正選字

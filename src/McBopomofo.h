@@ -107,7 +107,7 @@ FCITX_CONFIG_ENUM_NAME_WITH_I18N(LlmProofreadingMode, N_("Off"),
 
 constexpr char kDefaultOpenFileWith[] = "xdg-open";
 constexpr char kDefaultAddPhraseHookPath[] =
-    "/usr/share/fcitx5/data/mcbopomofo-add-phrase-hook.sh";
+    "/usr/share/fcitx5/data/aichewing-add-phrase-hook.sh";
 
 FCITX_CONFIG_ENUM_NAME_WITH_I18N(KeyHandlerCtrlEnter, N_("disabled"),
                                  N_("output_bpmf_reading"),

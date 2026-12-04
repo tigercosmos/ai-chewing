@@ -1,0 +1,7 @@
+[InputMethod]
+Name=AIChewing
+Icon=fcitx_aichewing
+Label=AI
+LangCode=zh_TW
+Addon=aichewing
+Configurable=True

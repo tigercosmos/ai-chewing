@@ -41,7 +41,7 @@
 #include "Format.h"
 #include "Log.h"
 
-constexpr char kDataPath[] = "data/mcbopomofo-dictionary-service.json";
+constexpr char kDataPath[] = "data/aichewing-dictionary-service.json";
 
 std::string urlEncode(const std::string& str) {
   std::ostringstream encodedStream;

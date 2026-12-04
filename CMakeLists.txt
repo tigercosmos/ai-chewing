@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.12)
-project(fcitx5-mcbopomofo VERSION 3.1.1)
+project(fcitx5-aichewing VERSION 3.1.1)
 
 set(CMAKE_CXX_STANDARD 20)
 
@@ -60,27 +60,28 @@ add_subdirectory(po)
 message(STATUS "CMAKE_INSTALL_PREFIX ${CMAKE_INSTALL_PREFIX}")
 message(STATUS "CMAKE_INSTALL_DATADIR ${CMAKE_INSTALL_DATADIR}")
 
-# McBopomofo data
-configure_file(data/data.txt mcbopomofo-data.txt)
-configure_file(data/data-plain-bpmf.txt mcbopomofo-data-plain-bpmf.txt)
-configure_file(data/add-phrase-hook.sh mcbopomofo-add-phrase-hook.sh)
-configure_file(data/associated-phrases-v2.txt mcbopomofo-associated-phrases-v2.txt)
-configure_file(data/dictionary_service.json mcbopomofo-dictionary-service.json)
-configure_file(data/bpmfvs-pua.txt mcbopomofo-bpmfvs-pua.txt)
-configure_file(data/bpmfvs-variants.txt mcbopomofo-bpmfvs-variants.txt)
+# The data files. They have their own names, so that AIChewing can be
+# installed next to McBopomofo.
+configure_file(data/data.txt aichewing-data.txt)
+configure_file(data/data-plain-bpmf.txt aichewing-data-plain-bpmf.txt)
+configure_file(data/add-phrase-hook.sh aichewing-add-phrase-hook.sh)
+configure_file(data/associated-phrases-v2.txt aichewing-associated-phrases-v2.txt)
+configure_file(data/dictionary_service.json aichewing-dictionary-service.json)
+configure_file(data/bpmfvs-pua.txt aichewing-bpmfvs-pua.txt)
+configure_file(data/bpmfvs-variants.txt aichewing-bpmfvs-variants.txt)
 
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo-data.txt" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo-data-plain-bpmf.txt" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo-add-phrase-hook.sh" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo-associated-phrases-v2.txt" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo-dictionary-service.json" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo-bpmfvs-pua.txt" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mcbopomofo-bpmfvs-variants.txt" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/aichewing-data.txt" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/aichewing-data-plain-bpmf.txt" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/aichewing-add-phrase-hook.sh" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/aichewing-associated-phrases-v2.txt" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/aichewing-dictionary-service.json" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/aichewing-bpmfvs-pua.txt" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/aichewing-bpmfvs-variants.txt" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/data")
 
-fcitx5_translate_desktop_file(org.fcitx.Fcitx5.Addon.McBopomofo.metainfo.xml.in
-                              org.fcitx.Fcitx5.Addon.McBopomofo.metainfo.xml XML
+fcitx5_translate_desktop_file(org.fcitx.Fcitx5.Addon.AIChewing.metainfo.xml.in
+                              org.fcitx.Fcitx5.Addon.AIChewing.metainfo.xml XML
                               PO_DIRECTORY "${CMAKE_SOURCE_DIR}/po")
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/org.fcitx.Fcitx5.Addon.McBopomofo.metainfo.xml" DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/org.fcitx.Fcitx5.Addon.AIChewing.metainfo.xml" DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)
 
 if (ENABLE_TEST)

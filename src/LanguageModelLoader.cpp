@@ -36,15 +36,15 @@
 
 namespace McBopomofo {
 
-constexpr char kDataPath[] = "data/mcbopomofo-data.txt";
-constexpr char kDataPathPlainBPMF[] = "data/mcbopomofo-data-plain-bpmf.txt";
+constexpr char kDataPath[] = "data/aichewing-data.txt";
+constexpr char kDataPathPlainBPMF[] = "data/aichewing-data-plain-bpmf.txt";
 constexpr char kUserPhraseFilename[] = "data.txt";  // same as macOS version
 constexpr char kExcludedPhraseFilename[] = "exclude-phrases.txt";  // ditto
 constexpr char kAssociatedPhrasesV2Path[] =
-    "data/mcbopomofo-associated-phrases-v2.txt";
+    "data/aichewing-associated-phrases-v2.txt";
 constexpr char kPhrasesReplacementFilename[] = "phrases-replacement.txt";
-constexpr char kBpmfvPUAFilename[] = "data/mcbopomofo-bpmfvs-pua.txt";
-constexpr char kBpmfvVariantsFilename[] = "data/mcbopomofo-bpmfvs-variants.txt";
+constexpr char kBpmfvPUAFilename[] = "data/aichewing-bpmfvs-pua.txt";
+constexpr char kBpmfvVariantsFilename[] = "data/aichewing-bpmfvs-variants.txt";
 
 LanguageModelLoader::LanguageModelLoader(
     std::unique_ptr<LocalizedStrings> localizedStrings)
@@ -101,15 +101,15 @@ LanguageModelLoader::LanguageModelLoader(
     }
   }
 
-  userDataPath += "/mcbopomofo";
+  userDataPath += "/aichewing";
   if (!std::filesystem::exists(userDataPath, err)) {
     bool result = std::filesystem::create_directory(userDataPath, err);
     if (result) {
       FCITX_MCBOPOMOFO_INFO()
-          << "Created mcbopomofo user data directory: " << userDataPath;
+          << "Created aichewing user data directory: " << userDataPath;
     } else {
       FCITX_MCBOPOMOFO_WARN()
-          << "Failed to create mcbopomofo user data directory: "
+          << "Failed to create aichewing user data directory: "
           << userDataPath;
       return;
     }

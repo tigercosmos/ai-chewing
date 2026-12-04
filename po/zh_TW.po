@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5-mcbopomofo v0.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:01+0900\n"
+"POT-Creation-Date: 2026-12-04 16:18+0900\n"
 "PO-Revision-Date: 2022-12-28 21:39+0800\n"
 "Last-Translator: Chaoting Liu <brli@chakralinux.org>\n"
 "Language-Team: none\n"
@@ -123,10 +123,10 @@ msgid "Full Width Punctuation"
 msgstr "全形標點"
 
 #: src/McBopomofo.cpp:508 src/McBopomofo.cpp:537 src/McBopomofo.cpp:569
-#: src/McBopomofo.cpp:2079 src/McBopomofo.cpp:2169 src/mcbopomofo.conf.in.in:3
-#: src/mcbopomofo-addon.conf.in.in:3
-msgid "McBopomofo"
-msgstr "小麥注音"
+#: src/McBopomofo.cpp:2079 src/McBopomofo.cpp:2169 src/aichewing.conf.in.in:3
+#: src/aichewing-addon.conf.in.in:3
+msgid "AIChewing"
+msgstr "AI注音"
 
 #: src/McBopomofo.cpp:512
 msgid "Now using half width punctuation"
@@ -293,7 +293,8 @@ msgstr "AI：文字已經變動，沒有套用修正"
 msgid ""
 "AI: can't correct here, this application doesn't report its text (see the "
 "Backspace option in the settings)"
-msgstr "AI：這個應用程式不提供周圍文字，無法套用修正（請見設定裡的 Backspace 選項）"
+msgstr ""
+"AI：這個應用程式不提供周圍文字，無法套用修正（請見設定裡的 Backspace 選項）"
 
 #: src/McBopomofo.h:60
 msgid "standard"
@@ -565,21 +566,26 @@ msgstr "字元資訊"
 msgid "Look up \"{0}\" in {1}"
 msgstr "在{1}尋找「{0}」"
 
-#: src/mcbopomofo-plain.conf.in.in:3
-msgid "PlainBopomofo"
-msgstr "傳統注音"
+#: src/aichewing-addon.conf.in.in:4
+msgid "AIChewing Input Method For Fcitx"
+msgstr "Fcitx 的 AI 注音輸入法"
 
-#: src/mcbopomofo-addon.conf.in.in:4
-msgid "McBopomofo Input Method For Fcitx"
-msgstr "Fctix 的小麥注音輸入法"
+#: org.fcitx.Fcitx5.Addon.AIChewing.metainfo.xml.in:7
+msgid "AIChewing for Fcitx 5"
+msgstr "Fcitx 5 的 AI 注音"
 
-#: org.fcitx.Fcitx5.Addon.McBopomofo.metainfo.xml.in:7
-msgid "McBopomofo for Fcitx 5"
-msgstr "Fctix 5 的小麥注音"
-
-#: org.fcitx.Fcitx5.Addon.McBopomofo.metainfo.xml.in:8
+#: org.fcitx.Fcitx5.Addon.AIChewing.metainfo.xml.in:8
 msgid "A Bopomofo input method that picks phrases intelligently"
 msgstr "一套智慧選字的注音輸入法"
+
+#~ msgid "McBopomofo"
+#~ msgstr "小麥注音"
+
+#~ msgid "PlainBopomofo"
+#~ msgstr "傳統注音"
+
+#~ msgid "McBopomofo for Fcitx 5"
+#~ msgstr "Fctix 5 的小麥注音"
 
 #~ msgid "The McBopomofo Authors"
 #~ msgstr "小麥注音作者群"

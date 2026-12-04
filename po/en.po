@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5-mcbopomofo v0.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:01+0900\n"
+"POT-Creation-Date: 2026-12-04 16:18+0900\n"
 "PO-Revision-Date: 2022-03-22 20:28-0700\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -122,10 +122,10 @@ msgid "Full Width Punctuation"
 msgstr "Full Width Punctuation"
 
 #: src/McBopomofo.cpp:508 src/McBopomofo.cpp:537 src/McBopomofo.cpp:569
-#: src/McBopomofo.cpp:2079 src/McBopomofo.cpp:2169 src/mcbopomofo.conf.in.in:3
-#: src/mcbopomofo-addon.conf.in.in:3
-msgid "McBopomofo"
-msgstr "McBopomofo"
+#: src/McBopomofo.cpp:2079 src/McBopomofo.cpp:2169 src/aichewing.conf.in.in:3
+#: src/aichewing-addon.conf.in.in:3
+msgid "AIChewing"
+msgstr "AIChewing"
 
 #: src/McBopomofo.cpp:512
 msgid "Now using half width punctuation"
@@ -293,7 +293,9 @@ msgstr "AI: the text has changed, nothing was corrected"
 msgid ""
 "AI: can't correct here, this application doesn't report its text (see the "
 "Backspace option in the settings)"
-msgstr "AI: can't correct here, this application doesn't report its text (see the Backspace option in the settings)"
+msgstr ""
+"AI: can't correct here, this application doesn't report its text (see the "
+"Backspace option in the settings)"
 
 #: src/McBopomofo.h:60
 msgid "standard"
@@ -527,7 +529,9 @@ msgstr "AI: key to proofread and apply the correction"
 msgid ""
 "AI: apply corrections with Backspace in applications that don't report their "
 "text, such as terminals"
-msgstr "AI: apply corrections with Backspace in applications that don't report their text, such as terminals"
+msgstr ""
+"AI: apply corrections with Backspace in applications that don't report their "
+"text, such as terminals"
 
 #: src/McBopomofo.h:282
 msgid "AI: backend"
@@ -565,21 +569,26 @@ msgstr "Character Information"
 msgid "Look up \"{0}\" in {1}"
 msgstr "Look up \"{0}\" in {1}"
 
-#: src/mcbopomofo-plain.conf.in.in:3
-msgid "PlainBopomofo"
-msgstr "Plain Bopomofo"
+#: src/aichewing-addon.conf.in.in:4
+msgid "AIChewing Input Method For Fcitx"
+msgstr "AIChewing Input Method For Fcitx"
 
-#: src/mcbopomofo-addon.conf.in.in:4
-msgid "McBopomofo Input Method For Fcitx"
-msgstr "McBopomofo Input Method For Fcitx"
+#: org.fcitx.Fcitx5.Addon.AIChewing.metainfo.xml.in:7
+msgid "AIChewing for Fcitx 5"
+msgstr "AIChewing for Fcitx 5"
 
-#: org.fcitx.Fcitx5.Addon.McBopomofo.metainfo.xml.in:7
-msgid "McBopomofo for Fcitx 5"
-msgstr "McBopomofo for Fcitx 5"
-
-#: org.fcitx.Fcitx5.Addon.McBopomofo.metainfo.xml.in:8
+#: org.fcitx.Fcitx5.Addon.AIChewing.metainfo.xml.in:8
 msgid "A Bopomofo input method that picks phrases intelligently"
 msgstr "A Bopomofo input method that picks phrases intelligently"
+
+#~ msgid "McBopomofo"
+#~ msgstr "McBopomofo"
+
+#~ msgid "PlainBopomofo"
+#~ msgstr "Plain Bopomofo"
+
+#~ msgid "McBopomofo for Fcitx 5"
+#~ msgstr "McBopomofo for Fcitx 5"
 
 #~ msgid "The McBopomofo Authors"
 #~ msgstr "The McBopomofo Authors"

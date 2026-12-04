@@ -101,7 +101,7 @@ int main() {
 
   char arg0[] = "McBopomofoEngineTest";
   char arg1[] = "--disable=all";
-  char arg2[] = "--enable=testfrontend,mcbopomofo";
+  char arg2[] = "--enable=testfrontend,aichewing";
   char* argv[] = {arg0, arg1, arg2};
   fcitx::Instance instance(FCITX_ARRAY_SIZE(argv), argv);
   instance.addonManager().registerDefaultLoader(nullptr);
@@ -132,11 +132,11 @@ int main() {
   scenario.addStep([&]() {
     auto group = instance.inputMethodManager().currentGroup();
     group.inputMethodList().clear();
-    group.inputMethodList().emplace_back("mcbopomofo");
-    group.setDefaultInputMethod("mcbopomofo");
+    group.inputMethodList().emplace_back("aichewing");
+    group.setDefaultInputMethod("aichewing");
     instance.inputMethodManager().setGroup(group);
 
-    auto* mcbopomofo = instance.addonManager().addon("mcbopomofo", true);
+    auto* mcbopomofo = instance.addonManager().addon("aichewing", true);
     FCITX_ASSERT(mcbopomofo != nullptr);
     fcitx::RawConfig config;
     config.setValueByPath("LlmBackend", "Custom command");
@@ -151,7 +151,7 @@ int main() {
     ic = instance.inputContextManager().findByUUID(uuid);
     FCITX_ASSERT(ic != nullptr);
     ic->focusIn();
-    FCITX_ASSERT(instance.inputMethod(ic) == "mcbopomofo");
+    FCITX_ASSERT(instance.inputMethod(ic) == "aichewing");
 
     // ㄗㄞˋ ㄑㄩˋ ㄧ ㄘˋ
     typeKeys("y94fm4u h4");
@@ -182,7 +182,7 @@ int main() {
     // Allow deleting with Backspace from now on.
     fcitx::RawConfig config;
     config.setValueByPath("LlmProofreadingBackspace", "True");
-    instance.addonManager().addon("mcbopomofo")->setConfig(config);
+    instance.addonManager().addon("aichewing")->setConfig(config);
 
     // Type on: ㄑㄩˋ
     typeKeys("fm4");

@@ -1,7 +1,7 @@
 [InputMethod]
 Name=PlainBopomofo
-Icon=fcitx_mcbopomofo
+Icon=fcitx_aichewing
 Label=ㄅ
 LangCode=zh_TW
-Addon=mcbopomofo
+Addon=aichewing
 Configurable=True
