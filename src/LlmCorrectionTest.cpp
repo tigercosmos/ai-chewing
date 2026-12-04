@@ -51,12 +51,17 @@ TEST(LlmCorrectionTest, ConversionPromptListsReadingsAndLockedText) {
             "注音：ㄗㄞˋ [趣] [，] ㄧ\n選字：在趣，一");
   EXPECT_EQ(BuildConversionPrompt(request, "你好\n嗎"),
             "前文：你好 嗎\n注音：ㄗㄞˋ [趣] [，] ㄧ\n選字：在趣，一");
+  EXPECT_EQ(
+      BuildConversionPrompt(request, "你好", "再\n見"),
+      "前文：你好\n後文：再 見\n注音：ㄗㄞˋ [趣] [，] ㄧ\n選字：在趣，一");
 }
 
 TEST(LlmCorrectionTest, ProofreadingPromptIsSingleLinePerField) {
   EXPECT_EQ(BuildProofreadingPrompt("", "我們在去一次"), "文字：我們在去一次");
   EXPECT_EQ(BuildProofreadingPrompt("前面\n的字", "我們"),
             "前文：前面 的字\n文字：我們");
+  EXPECT_EQ(BuildProofreadingPrompt("前面", "我們", "後面\n的字"),
+            "前文：前面\n後文：後面 的字\n文字：我們");
 }
 
 TEST(LlmCorrectionTest, CleanResponseStripsWrapping) {

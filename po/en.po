@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5-mcbopomofo v0.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 16:18+0900\n"
+"POT-Creation-Date: 2026-12-04 16:42+0900\n"
 "PO-Revision-Date: 2022-03-22 20:28-0700\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -17,89 +17,89 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/McBopomofo.cpp:371
+#: src/McBopomofo.cpp:373
 msgid "Cursor is between syllables {0} and {1}"
 msgstr "Cursor is between syllables {0} and {1}"
 
-#: src/McBopomofo.cpp:376
+#: src/McBopomofo.cpp:378
 msgid "{0} syllables required"
 msgstr "{0} syllables required"
 
-#: src/McBopomofo.cpp:381
+#: src/McBopomofo.cpp:383
 msgid "{0} syllables maximum"
 msgstr "{0} syllables maximum"
 
-#: src/McBopomofo.cpp:386
+#: src/McBopomofo.cpp:388
 msgid "phrase already exists"
 msgstr "phrase already exists"
 
-#: src/McBopomofo.cpp:390
+#: src/McBopomofo.cpp:392
 msgid "press Enter to add the phrase"
 msgstr "press Enter to add the phrase"
 
-#: src/McBopomofo.cpp:396
+#: src/McBopomofo.cpp:398
 msgid "Marked: {0}, syllables: {1}, {2}"
 msgstr "Marked: {0}, syllables: {1}, {2}"
 
-#: src/McBopomofo.cpp:403
+#: src/McBopomofo.cpp:405
 msgid "Bopomofo annotation: variant selectors and PUA blocks in text"
 msgstr "Bopomofo annotation: variant selectors and PUA blocks in text"
 
-#: src/McBopomofo.cpp:405
+#: src/McBopomofo.cpp:407
 msgid "Bopomofo annotation: variant selectors in text"
 msgstr "Bopomofo annotation: variant selectors in text"
 
-#: src/McBopomofo.cpp:407
+#: src/McBopomofo.cpp:409
 msgid "Bopomofo annotation: PUA blocks in text"
 msgstr "Bopomofo annotation: PUA blocks in text"
 
-#: src/McBopomofo.cpp:409
+#: src/McBopomofo.cpp:411
 msgid "Bopomofo annotation support on"
 msgstr "Bopomofo annotation support on"
 
-#: src/McBopomofo.cpp:414
+#: src/McBopomofo.cpp:416
 msgid "cannot add new phrases when Bopomofo annotation is on"
 msgstr "cannot add new phrases when Bopomofo annotation is on"
 
-#: src/McBopomofo.cpp:425
+#: src/McBopomofo.cpp:427
 msgid "# Custom Phrases or Characters."
 msgstr "# Custom Phrases or Characters."
 
-#: src/McBopomofo.cpp:427
-msgid ""
-"# See https://github.com/openvanilla/McBopomofo/wiki/使用手冊#手動加詞 for "
-"usage."
-msgstr ""
-"# See https://github.com/openvanilla/McBopomofo/wiki/使用手冊#手動加詞 for "
-"usage."
-
 #: src/McBopomofo.cpp:429
 msgid ""
+"# See https://github.com/openvanilla/McBopomofo/wiki/使用手冊#手動加詞 for "
+"usage."
+msgstr ""
+"# See https://github.com/openvanilla/McBopomofo/wiki/使用手冊#手動加詞 for "
+"usage."
+
+#: src/McBopomofo.cpp:431
+msgid ""
 "# Add your phrases and their respective Bopomofo reading below. Use hyphen "
 "(\"-\")"
 msgstr ""
 "# Add your phrases and their respective Bopomofo reading below. Use hyphen "
 "(\"-\")"
 
-#: src/McBopomofo.cpp:430
+#: src/McBopomofo.cpp:432
 msgid "# to connect the Bopomofo syllables."
 msgstr "# to connect the Bopomofo syllables."
 
-#: src/McBopomofo.cpp:434 src/McBopomofo.cpp:453
+#: src/McBopomofo.cpp:436 src/McBopomofo.cpp:455
 msgid "# Any line that starts with \"#\" is treated as comment."
 msgstr "# Any line that starts with \"#\" is treated as comment."
 
-#: src/McBopomofo.cpp:443
+#: src/McBopomofo.cpp:445
 msgid "# Custom Excluded Phrases or Characters."
 msgstr "# Custom Excluded Phrases or Characters."
 
-#: src/McBopomofo.cpp:445
+#: src/McBopomofo.cpp:447
 msgid ""
 "# See https://github.com/openvanilla/McBopomofo/wiki/使用手冊#手動刪詞 for "
 "usage."
 msgstr ""
 
-#: src/McBopomofo.cpp:447
+#: src/McBopomofo.cpp:449
 msgid ""
 "# For example, the line below will prevent the phrase \"家祠\" from showing "
 "up anywhere:"
@@ -107,163 +107,163 @@ msgstr ""
 "# For example, the line below will prevent the phrase \"家祠\" from showing "
 "up anywhere:"
 
-#: src/McBopomofo.cpp:451
+#: src/McBopomofo.cpp:453
 msgid ""
 "# Note that you need to use a hyphen (\"-\") between Bopomofo syllables."
 msgstr ""
 "# Note that you need to use a hyphen (\"-\") between Bopomofo syllables."
 
-#: src/McBopomofo.cpp:502 src/McBopomofo.cpp:510
+#: src/McBopomofo.cpp:504 src/McBopomofo.cpp:512
 msgid "Half Width Punctuation"
 msgstr "Half Width Punctuation"
 
-#: src/McBopomofo.cpp:503 src/McBopomofo.cpp:511 src/McBopomofo.cpp:665
+#: src/McBopomofo.cpp:505 src/McBopomofo.cpp:513 src/McBopomofo.cpp:667
 msgid "Full Width Punctuation"
 msgstr "Full Width Punctuation"
 
-#: src/McBopomofo.cpp:508 src/McBopomofo.cpp:537 src/McBopomofo.cpp:569
-#: src/McBopomofo.cpp:2079 src/McBopomofo.cpp:2169 src/aichewing.conf.in.in:3
+#: src/McBopomofo.cpp:510 src/McBopomofo.cpp:539 src/McBopomofo.cpp:571
+#: src/McBopomofo.cpp:2081 src/McBopomofo.cpp:2171 src/aichewing.conf.in.in:3
 #: src/aichewing-addon.conf.in.in:3
 msgid "AIChewing"
 msgstr "AIChewing"
 
-#: src/McBopomofo.cpp:512
+#: src/McBopomofo.cpp:514
 msgid "Now using half width punctuation"
 msgstr "Now using half width punctuation"
 
-#: src/McBopomofo.cpp:513
+#: src/McBopomofo.cpp:515
 msgid "Now using full width punctuation"
 msgstr "Now using full width punctuation"
 
-#: src/McBopomofo.cpp:530 src/McBopomofo.cpp:671
+#: src/McBopomofo.cpp:532 src/McBopomofo.cpp:673
 msgid "Associated Phrases - On"
 msgstr "Associated Phrases - On"
 
-#: src/McBopomofo.cpp:531 src/McBopomofo.cpp:672
+#: src/McBopomofo.cpp:533 src/McBopomofo.cpp:674
 msgid "Associated Phrases - Off"
 msgstr "Associated Phrases - Off"
 
-#: src/McBopomofo.cpp:539
+#: src/McBopomofo.cpp:541
 msgid "Associated Phrases On"
 msgstr "Associated Phrases On"
 
-#: src/McBopomofo.cpp:540
+#: src/McBopomofo.cpp:542
 msgid "Associated Phrases Off"
 msgstr "Associated Phrases Off"
 
-#: src/McBopomofo.cpp:542
+#: src/McBopomofo.cpp:544
 msgid "Now you can use Shift + Enter to insert associated phrases"
 msgstr "Now you can use Shift + Enter to insert associated phrases"
 
-#: src/McBopomofo.cpp:544
+#: src/McBopomofo.cpp:546
 msgid "Associated Phrases is now enabled."
 msgstr "Associated Phrases is now enabled."
 
-#: src/McBopomofo.cpp:545
+#: src/McBopomofo.cpp:547
 msgid "Associated Phrases is now disabled."
 msgstr "Associated Phrases is now disabled."
 
-#: src/McBopomofo.cpp:562 src/McBopomofo.cpp:687
+#: src/McBopomofo.cpp:564 src/McBopomofo.cpp:689
 msgid "Bopomofo Font Annotation Support - On"
 msgstr "Bopomofo Font Annotation Support - On"
 
-#: src/McBopomofo.cpp:563 src/McBopomofo.cpp:688
+#: src/McBopomofo.cpp:565 src/McBopomofo.cpp:690
 msgid "Bopomofo Font Annotation Support - Off"
 msgstr "Bopomofo Font Annotation Support - Off"
 
-#: src/McBopomofo.cpp:570
+#: src/McBopomofo.cpp:572
 msgid "Bopomofo Font Annotation Support"
 msgstr "Bopomofo Font Annotation Support"
 
-#: src/McBopomofo.cpp:571
+#: src/McBopomofo.cpp:573
 msgid "Additional Unicode characters are used to support Bopomofo annotations"
 msgstr "Additional Unicode characters are used to support Bopomofo annotations"
 
-#: src/McBopomofo.cpp:573
+#: src/McBopomofo.cpp:575
 msgid "Bopomofo font annotation support now disabled"
 msgstr "Bopomofo font annotation support now disabled"
 
-#: src/McBopomofo.cpp:582
+#: src/McBopomofo.cpp:584
 msgid "Edit User Phrases"
 msgstr "Edit User Phrases"
 
-#: src/McBopomofo.cpp:592
+#: src/McBopomofo.cpp:594
 msgid "Edit Excluded Phrases"
 msgstr "Edit Excluded Phrases"
 
-#: src/McBopomofo.cpp:664
+#: src/McBopomofo.cpp:666
 msgid "Half width Punctuation"
 msgstr "Half width Punctuation"
 
-#: src/McBopomofo.cpp:1178
+#: src/McBopomofo.cpp:1180
 msgid "Boost"
 msgstr "Boost"
 
-#: src/McBopomofo.cpp:1186
+#: src/McBopomofo.cpp:1188
 msgid "Do you want to boost the score of the phrase \"{}\"?"
 msgstr "Do you want to boost the score of the phrase \"{}\"?"
 
-#: src/McBopomofo.cpp:1190
+#: src/McBopomofo.cpp:1192
 msgid "Exclude"
 msgstr "Exclude"
 
-#: src/McBopomofo.cpp:1197
+#: src/McBopomofo.cpp:1199
 msgid "Do you want to exclude the phrase \"{}\"?"
 msgstr "Do you want to exclude the phrase \"{}\"?"
 
-#: src/McBopomofo.cpp:1201
+#: src/McBopomofo.cpp:1203
 msgid "Cancel"
 msgstr "Cancel"
 
-#: src/McBopomofo.cpp:1808
+#: src/McBopomofo.cpp:1810
 msgid "UTF8 String Length: {0}"
 msgstr "UTF8 String Length: {0}"
 
-#: src/McBopomofo.cpp:1812
+#: src/McBopomofo.cpp:1814
 msgid "Code Point Count: {0}"
 msgstr "Code Point Count: {0}"
 
-#: src/McBopomofo.cpp:2023
+#: src/McBopomofo.cpp:2025
 msgid "User Phrases"
 msgstr "User Phrases"
 
-#: src/McBopomofo.cpp:2026
+#: src/McBopomofo.cpp:2028
 msgid "Excluded Phrases"
 msgstr "Excluded Phrases"
 
-#: src/McBopomofo.cpp:2029
+#: src/McBopomofo.cpp:2031
 msgid "Phrase Replacement File"
 msgstr "Phrase Replacement File"
 
-#: src/McBopomofo.cpp:2039
+#: src/McBopomofo.cpp:2041
 msgid "line {0}"
 msgstr "line {0}"
 
-#: src/McBopomofo.cpp:2047
+#: src/McBopomofo.cpp:2049
 msgid "Only one column was found."
 msgstr "Only one column was found."
 
-#: src/McBopomofo.cpp:2050
+#: src/McBopomofo.cpp:2052
 msgid "Illegal NULL character was found."
 msgstr "Illegal NULL character was found."
 
-#: src/McBopomofo.cpp:2069
+#: src/McBopomofo.cpp:2071
 msgid "And one more issue."
 msgstr "And one more issue."
 
-#: src/McBopomofo.cpp:2071
+#: src/McBopomofo.cpp:2073
 msgid "And {0} more issues."
 msgstr "And {0} more issues."
 
-#: src/McBopomofo.cpp:2080
+#: src/McBopomofo.cpp:2082
 msgid "Issues found in user files"
 msgstr "Issues found in user files"
 
-#: src/McBopomofo.cpp:2170
+#: src/McBopomofo.cpp:2172
 msgid "AI correction is not working"
 msgstr "AI correction is not working"
 
-#: src/McBopomofo.cpp:2171
+#: src/McBopomofo.cpp:2173
 msgid ""
 "The AI backend can't be started or returns errors. Check that the claude or "
 "codex command is installed and logged in, or change the backend in the "
@@ -273,23 +273,23 @@ msgstr ""
 "codex command is installed and logged in, or change the backend in the "
 "settings."
 
-#: src/McBopomofo.cpp:2413 src/McBopomofo.cpp:2438
+#: src/McBopomofo.cpp:2436 src/McBopomofo.cpp:2461
 msgid "AI: proofreading..."
 msgstr "AI: proofreading..."
 
-#: src/McBopomofo.cpp:2528
+#: src/McBopomofo.cpp:2566
 msgid "AI: nothing to correct"
 msgstr "AI: nothing to correct"
 
-#: src/McBopomofo.cpp:2528
+#: src/McBopomofo.cpp:2566
 msgid "AI: proofreading failed"
 msgstr "AI: proofreading failed"
 
-#: src/McBopomofo.cpp:2617
+#: src/McBopomofo.cpp:2655
 msgid "AI: the text has changed, nothing was corrected"
 msgstr "AI: the text has changed, nothing was corrected"
 
-#: src/McBopomofo.cpp:2622
+#: src/McBopomofo.cpp:2660
 msgid ""
 "AI: can't correct here, this application doesn't report its text (see the "
 "Backspace option in the settings)"
@@ -533,31 +533,37 @@ msgstr ""
 "AI: apply corrections with Backspace in applications that don't report their "
 "text, such as terminals"
 
-#: src/McBopomofo.h:282
+#: src/McBopomofo.h:285
+msgid ""
+"AI: characters of the text field to send as context (0 to send only what was "
+"just typed)"
+msgstr "AI: characters of the text field to send as context (0 to send only what was just typed)"
+
+#: src/McBopomofo.h:291
 msgid "AI: backend"
 msgstr "AI: backend"
 
-#: src/McBopomofo.h:286
+#: src/McBopomofo.h:295
 msgid "AI: model (empty for the default)"
 msgstr "AI: model (empty for the default)"
 
-#: src/McBopomofo.h:291
+#: src/McBopomofo.h:300
 msgid "AI: path of the claude or codex command (empty to detect)"
 msgstr "AI: path of the claude or codex command (empty to detect)"
 
-#: src/McBopomofo.h:296
+#: src/McBopomofo.h:305
 msgid "AI: custom command (prompt on stdin, answer on stdout)"
 msgstr "AI: custom command (prompt on stdin, answer on stdout)"
 
-#: src/McBopomofo.h:305
+#: src/McBopomofo.h:314
 msgid "User Data"
 msgstr "User Data"
 
-#: src/McBopomofo.h:315
+#: src/McBopomofo.h:324
 msgid "User Manual"
 msgstr "User Manual"
 
-#: src/McBopomofo.h:320
+#: src/McBopomofo.h:329
 msgid "Web Tools"
 msgstr "Web Tools"
 

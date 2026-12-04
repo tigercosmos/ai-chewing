@@ -67,8 +67,10 @@ constexpr size_t kForceVerticalCandidateThreshold = 8;
 constexpr size_t kMaxRecentTextCodePoints = 200;
 // How much of the remembered text is proofread at a time.
 constexpr size_t kProofreadingTargetCodePoints = 80;
-// How much of the text before that is given to the LLM as context.
-constexpr size_t kLlmContextCodePoints = 60;
+// How much of the text that was typed here is given to the LLM as context,
+// when the application doesn't report its text or the user doesn't want it
+// sent.
+constexpr size_t kTypedContextCodePoints = 60;
 // A correction that needs more deletion than this is not applied.
 constexpr size_t kMaxProofreadingDeletedCodePoints = 120;
 constexpr uint64_t kProofreadingDelayUsec = 600ULL * 1000;
@@ -2208,28 +2210,32 @@ void McBopomofoEngine::requestLlmConversion() {
   }
 
   LlmConversionRequest request = keyHandler_->buildLlmConversionRequest();
-  std::string precedingText = textBeforeComposingBuffer(context);
+  LlmContext around = llmContextAround(context);
+  const std::string& precedingText = around.before;
   // A single character can only be judged by what comes before it.
   if (request.freeSlotCount == 0 ||
       (request.freeSlotCount == 1 && precedingText.empty())) {
     return;
   }
 
-  std::string prompt =
-      LlmCorrection::BuildConversionPrompt(request, precedingText);
+  std::string prompt = LlmCorrection::BuildConversionPrompt(
+      request, precedingText, around.after);
   if (prompt == lastConversionPrompt_) {
     return;
   }
   lastConversionPrompt_ = prompt;
+  FCITX_MCBOPOMOFO_DEBUG() << "LLM conversion request:\n" << prompt;
   conversionClient_->request(
-      prompt, [this, request, precedingText](bool ok, const std::string& text) {
-        handleLlmConversionResult(request, precedingText, ok, text);
+      prompt, [this, request, around](bool ok, const std::string& text) {
+        FCITX_MCBOPOMOFO_DEBUG() << "LLM conversion answer ("
+                                 << (ok ? "ok" : "failed") << "): " << text;
+        handleLlmConversionResult(request, around, ok, text);
       });
 }
 
 void McBopomofoEngine::handleLlmConversionResult(
-    const LlmConversionRequest& request, const std::string& precedingText,
-    bool ok, const std::string& text) {
+    const LlmConversionRequest& request, const LlmContext& around, bool ok,
+    const std::string& text) {
   noteLlmResult(ok);
   if (!ok) {
     // Allow the same question to be asked again.
@@ -2255,8 +2261,8 @@ void McBopomofoEngine::handleLlmConversionResult(
   // again, unless the user has typed more in the meantime.
   LlmConversionRequest current = keyHandler_->buildLlmConversionRequest();
   if (current.readings == request.readings) {
-    lastConversionPrompt_ =
-        LlmCorrection::BuildConversionPrompt(current, precedingText);
+    lastConversionPrompt_ = LlmCorrection::BuildConversionPrompt(
+        current, around.before, around.after);
   }
 
   // Tell the user what has changed, since it's easy to miss.
@@ -2287,13 +2293,30 @@ static std::string LastLineBeforeCursor(fcitx::InputContext* context) {
   return newline == std::string::npos ? before : before.substr(newline + 1);
 }
 
-std::string McBopomofoEngine::textBeforeComposingBuffer(
+McBopomofoEngine::LlmContext McBopomofoEngine::llmContextAround(
     fcitx::InputContext* context) const {
-  if (proofreadingContext_.get() == context && !recentText_.empty()) {
-    return LlmCorrection::LastCodePoints(recentText_, kLlmContextCodePoints);
+  LlmContext around;
+  auto limit = static_cast<size_t>(config_.llmContextLength.value());
+  if (limit > 0 &&
+      context->capabilityFlags().test(fcitx::CapabilityFlag::SurroundingText) &&
+      context->surroundingText().isValid()) {
+    // Everything the application reports, on both sides of the cursor. The
+    // nearest text matters most, so that is what is kept if there is too
+    // much: two thirds of the limit before the cursor, and the rest after.
+    const auto& surrounding = context->surroundingText();
+    const std::string& text = surrounding.text();
+    std::string before = SubstringToCodePoints(text, surrounding.cursor());
+    std::string after = text.substr(before.length());
+    size_t afterLimit = std::min(limit / 3, CodePointCount(after));
+    around.after = SubstringToCodePoints(after, afterLimit);
+    around.before = LlmCorrection::LastCodePoints(before, limit - afterLimit);
   }
-  return LlmCorrection::LastCodePoints(LastLineBeforeCursor(context),
-                                       kLlmContextCodePoints);
+  if (around.before.empty() && proofreadingContext_.get() == context) {
+    // What has been typed here, which we know without the application.
+    around.before =
+        LlmCorrection::LastCodePoints(recentText_, kTypedContextCodePoints);
+  }
+  return around;
 }
 
 void McBopomofoEngine::noteCommittedText(fcitx::InputContext* context,
@@ -2462,13 +2485,28 @@ bool McBopomofoEngine::startProofreading(fcitx::InputContext* context) {
   }
   lastProofreadTarget_ = target;
 
-  std::string precedingText = LlmCorrection::LastCodePoints(
-      recentText_.substr(0, recentText_.length() - target.length()),
-      kLlmContextCodePoints);
+  // The context is the text around the proofread text. If the application
+  // reports its text and that ends with the proofread text, the context is
+  // what is around it there; otherwise it's what was typed before it.
+  LlmContext around = llmContextAround(context);
+  std::string precedingText;
+  if (LlmCorrection::EndsWith(around.before, target)) {
+    precedingText =
+        around.before.substr(0, around.before.length() - target.length());
+  } else {
+    around.after.clear();
+    precedingText = LlmCorrection::LastCodePoints(
+        recentText_.substr(0, recentText_.length() - target.length()),
+        kTypedContextCodePoints);
+  }
+  std::string prompt = LlmCorrection::BuildProofreadingPrompt(
+      precedingText, target, around.after);
+  FCITX_MCBOPOMOFO_DEBUG() << "LLM proofreading request:\n" << prompt;
   proofreadingRequest_ = Proofreading{target, "", ""};
   proofreadingClient_->request(
-      LlmCorrection::BuildProofreadingPrompt(precedingText, target),
-      [this, target](bool ok, const std::string& text) {
+      prompt, [this, target](bool ok, const std::string& text) {
+        FCITX_MCBOPOMOFO_DEBUG() << "LLM proofreading answer ("
+                                 << (ok ? "ok" : "failed") << "): " << text;
         handleProofreadingResult(target, ok, text);
       });
   return true;

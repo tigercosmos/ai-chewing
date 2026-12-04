@@ -277,6 +277,15 @@ FCITX_CONFIGURATION(
           "report their text, such as terminals"),
         false};
 
+    // How much of the text in the text field is given to the LLM as context.
+    // The text is what the application reports around the cursor, which is
+    // often the current paragraph and may be nothing at all.
+    fcitx::Option<int, fcitx::IntConstrain> llmContextLength{
+        this, "LlmContextLength",
+        _("AI: characters of the text field to send as context (0 to send "
+          "only what was just typed)"),
+        1000, fcitx::IntConstrain(0, 8000)};
+
     // The command line tool that runs the LLM.
     fcitx::OptionWithAnnotation<LlmBackend, LlmBackendI18NAnnotation>
         llmBackend{this, "LlmBackend", _("AI: backend"), LlmBackend::Claude};
@@ -407,11 +416,16 @@ class McBopomofoEngine : public fcitx::InputMethodEngine {
   void requestLlmConversion();
   // Forgets the composing buffer that a conversion was asked for.
   void cancelLlmConversion();
+  // The text around the composing buffer that the LLM is given as context.
+  struct LlmContext {
+    std::string before;
+    std::string after;
+  };
+  LlmContext llmContextAround(fcitx::InputContext* context) const;
   void handleLlmConversionResult(const LlmConversionRequest& request,
-                                 const std::string& precedingText, bool ok,
+                                 const LlmContext& around, bool ok,
                                  const std::string& text);
   // The text right before the composing buffer, as context for the LLM.
-  std::string textBeforeComposingBuffer(fcitx::InputContext* context) const;
 
   // Proofreading: the LLM corrects the text that has been committed.
 

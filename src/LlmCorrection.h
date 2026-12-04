@@ -43,18 +43,22 @@ namespace McBopomofo::LlmCorrection {
 // The instructions for the conversion requests.
 std::string ConversionSystemPrompt();
 
-// Builds a conversion request. precedingText is what the user has typed right
-// before the composing buffer; it may be empty.
+// Builds a conversion request. precedingText and followingText are what the
+// text field has before and after the composing buffer; they are for
+// reference only and may be empty.
 std::string BuildConversionPrompt(const LlmConversionRequest& request,
-                                  const std::string& precedingText);
+                                  const std::string& precedingText,
+                                  const std::string& followingText = "");
 
 // The instructions for the proofreading requests.
 std::string ProofreadingSystemPrompt();
 
-// Builds a proofreading request for text. precedingText is what comes before
-// the text and is for reference only; it may be empty.
+// Builds a proofreading request for text. precedingText and followingText
+// are what comes before and after the text; they are for reference only and
+// may be empty.
 std::string BuildProofreadingPrompt(const std::string& precedingText,
-                                    const std::string& text);
+                                    const std::string& text,
+                                    const std::string& followingText = "");
 
 // Removes what an LLM may wrap its answer in: surrounding whitespace, a code
 // fence, and the label of the line that it was asked to produce.

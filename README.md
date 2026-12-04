@@ -51,6 +51,7 @@
 | 校對已送出的文字 | `LlmProofreadingMode` | `Automatically after committing text` | 也可以設成 `When the proofreading key is pressed`（按快速鍵才校對）或 `Off` |
 | 校對快速鍵 | `LlmProofreadingKey` | `Control+bracketright` | |
 | 用 Backspace 套用修正 | `LlmProofreadingBackspace` | `False` | 給不提供周圍文字的應用程式（例如終端機）使用，風險見上文 |
+| 上下文長度 | `LlmContextLength` | `1000` | 把文字框裡游標前後最多多少字當作上下文送給 LLM；`0` 表示只送剛打的字 |
 | 後端 | `LlmBackend` | `Claude Code` | 也可以設成 `Codex CLI` 或 `Custom command` |
 | 模型 | `LlmModel` | 空白 | Claude Code 預設用 `sonnet`；Codex 用它自己設定檔裡的模型 |
 | 指令路徑 | `LlmExecutable` | 空白 | 空白時會在 `PATH`、`~/.local/bin`、nvm 等常見位置尋找 |
@@ -62,9 +63,21 @@
 - **Codex CLI**：每次請求執行一次 `codex exec`，大約需要 4 到 5 秒，比較適合搭配送出後的校對。
 - **自訂指令**：任何從標準輸入讀提示、把答案寫到標準輸出的指令都可以，例如接到本機模型的腳本。指令透過 `/bin/sh -c` 執行，每次請求執行一次。
 
+### 上下文
+
+LLM 會參考文字框裡游標前後的文字來判斷主題、用詞和人名。能拿到多少由應用程式決定：輸入法只能拿到應用程式回報的「游標周圍文字」，多數程式只回報目前這一段，不是整份文件；終端機通常完全不回報，這時只能用你剛打的字當上下文。
+
+修正結果不如預期時，可以看輸入法實際送了什麼、LLM 回了什麼：
+
+```sh
+pkill fcitx5; fcitx5 --verbose aichewing=5 2>&1 | grep -A4 "LLM"
+```
+
+這會把你打的字印在終端機上，看完記得用一般方式重新啟動 fcitx5。
+
 ### 隱私與費用
 
-- 開啟這些功能後，**你打的字會送給所選的 LLM 服務**：即時修正會送出組字區的注音、選字和前面最多 60 個字；校對會送出游標前最多 140 個字。不希望文字離開電腦的話，請關閉這兩個功能，或用自訂指令接本機模型。
+- 開啟這些功能後，**你打的字會送給所選的 LLM 服務**：即時修正會送出組字區的注音和選字，校對會送出剛打的最多 80 個字。兩者都會附上**文字框裡游標前後的文字**當作上下文（預設最多 1000 字，由 `LlmContextLength` 控制），這些文字不一定是你這次打的，可能是文件裡原有的內容。把 `LlmContextLength` 設成 `0`，就只會附上你剛打的最多 60 個字。不希望文字離開電腦的話，請關閉這兩個功能，或用自訂指令接本機模型。
 - 密碼欄位和應用程式標示為敏感的欄位一律不會送出。
 - 每次停頓和每次送出都是一次 LLM 請求，會消耗你 Claude 或 Codex 方案的用量。
 - 待命中的 `claude` 程序會佔用記憶體，閒置 10 分鐘後自動結束。
