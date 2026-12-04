@@ -1,3 +1,75 @@
+# ai-chewing: 有 LLM 幫忙選字的小麥注音
+
+本專案以 [fcitx5-mcbopomofo](https://github.com/openvanilla/fcitx5-mcbopomofo)（小麥注音輸入法 fcitx5 模組）為基底，加上用 LLM 修正選字的功能。LLM 透過你已經安裝並登入的 [Claude Code](https://claude.com/claude-code)（`claude -p`）或 [Codex CLI](https://github.com/openai/codex)（`codex exec`）執行，不需要另外設定 API key。原本小麥注音的功能都保留，說明見[下方](#fcitx5-mcbopomofo-小麥注音輸入法-fcitx5-模組)。
+
+## AI 修正功能
+
+### 打字時即時修正選字
+
+還在組字區、尚未送出的時候，只要打字停頓一下（預設 0.3 秒），輸入法就把組字區的注音和目前的選字交給 LLM，請它依上下文選出正確的字，然後直接改掉組字區裡選錯的字。
+
+- 不會擋住打字。LLM 在背景執行，回來之前可以繼續打；回來時如果又多打了幾個字，前面沒變動的部分照樣套用，後面的再問一次。
+- 改了什麼會顯示在組字區下方，例如 `AI: 在→再`。
+- 你自己用選字窗選過的字不會被改掉。LLM 改錯的時候，照平常的方式選字改回來就好，之後它也不會再動那個字。
+- LLM 只能在該注音原本的候選字裡挑。它回傳讀音不符的字、或字數不對的句子時，整個答案會被丟掉。
+
+### 送出後校對錯別字
+
+文字送出（Enter）之後，輸入法會把剛送出的文字交給 LLM 校對。打字很快、還沒等到即時修正就送出的時候，靠的就是這一步。
+
+1. 送出後，如果 LLM 找到錯字，游標旁會出現建議，例如 `AI: 我們〔在→再〕去一次  [Ctrl+]]`。
+2. 按 `Ctrl+]` 套用：輸入法把錯字之後的文字刪掉重打。不想改就不用理它，繼續打字即可，建議過一陣子會自己消失。
+3. 已經開始打下一句也沒關係，組字區還開著的時候一樣可以按 `Ctrl+]` 修正上一句。
+4. 沒有建議的時候按 `Ctrl+]`，會立刻校對游標前的文字並直接套用結果。
+
+為了不改到不該改的地方，以下情況建議會自動取消：切換視窗或輸入框、按了方向鍵或 Enter 等會移動游標的按鍵、應用程式回報的游標前文字和輸入法記得的不一樣。
+
+輸入法刪字的方式依應用程式而定：應用程式有提供游標周圍文字時，會先核對文字再刪除；沒有提供時（例如終端機），會送出 Backspace。
+
+### 設定
+
+需要先安裝並登入 `claude` 或 `codex` 其中之一。接著在 fcitx5 設定工具的小麥注音設定頁調整以下選項，或直接編輯 `~/.config/fcitx5/conf/mcbopomofo.conf`：
+
+| 選項 | 設定檔鍵值 | 預設值 | 說明 |
+| --- | --- | --- | --- |
+| 打字時即時修正 | `LlmConversionEnabled` | `True` | 關閉後組字區不再送給 LLM |
+| 停頓多久後修正 | `LlmConversionDelay` | `300` | 單位為毫秒 |
+| 校對已送出的文字 | `LlmProofreadingMode` | `Automatically after committing text` | 也可以設成 `When the proofreading key is pressed`（按快速鍵才校對）或 `Off` |
+| 校對快速鍵 | `LlmProofreadingKey` | `Control+bracketright` | |
+| 後端 | `LlmBackend` | `Claude Code` | 也可以設成 `Codex CLI` 或 `Custom command` |
+| 模型 | `LlmModel` | 空白 | Claude Code 預設用 `sonnet`；Codex 用它自己設定檔裡的模型 |
+| 指令路徑 | `LlmExecutable` | 空白 | 空白時會在 `PATH`、`~/.local/bin`、nvm 等常見位置尋找 |
+| 自訂指令 | `LlmCustomCommand` | 空白 | 後端設成 `Custom command` 時使用 |
+
+關於後端的選擇：
+
+- **Claude Code**：輸入法會讓一個 `claude -p` 程序持續待命（串流模式），所以只有第一次請求需要等它啟動，之後每次修正大約 1 秒。在少量測試句裡，`sonnet` 的選字比 `haiku` 準確，速度差不多。
+- **Codex CLI**：每次請求執行一次 `codex exec`，大約需要 4 到 5 秒，比較適合搭配送出後的校對。
+- **自訂指令**：任何從標準輸入讀提示、把答案寫到標準輸出的指令都可以，例如接到本機模型的腳本。指令透過 `/bin/sh -c` 執行，每次請求執行一次。
+
+### 隱私與費用
+
+- 開啟這些功能後，**你打的字會送給所選的 LLM 服務**：即時修正會送出組字區的注音、選字和前面最多 60 個字；校對會送出游標前最多 140 個字。不希望文字離開電腦的話，請關閉這兩個功能，或用自訂指令接本機模型。
+- 密碼欄位和應用程式標示為敏感的欄位一律不會送出。
+- 每次停頓和每次送出都是一次 LLM 請求，會消耗你 Claude 或 Codex 方案的用量。
+- 待命中的 `claude` 程序會佔用記憶體，閒置 10 分鐘後自動結束。
+- 後端連續失敗（例如沒安裝或沒登入）時，輸入法會跳出一次通知並暫停一分鐘，打字不受影響。
+
+### 測試
+
+```bash
+cmake --build build
+cd build/src                # 測試要在這個目錄下執行，才找得到測試用的詞庫
+./McBopomofoTest            # 單元測試
+./McBopomofoEngineTest      # 在真正的 fcitx5 裡跑完整流程，LLM 以假指令代替
+
+# 用這台機器上真正的後端試提示詞（會消耗用量）
+./McBopomofoTest --gtest_also_run_disabled_tests --gtest_filter='*Live*'
+MCBOPOMOFO_LLM_BACKEND=codex ./McBopomofoTest --gtest_also_run_disabled_tests --gtest_filter='*Live*'
+```
+
+---
+
 # fcitx5-mcbopomofo: 小麥注音輸入法 fcitx5 模組
 
 ![Build](https://github.com/openvanilla/fcitx5-mcbopomofo/actions/workflows/ci.yaml/badge.svg)
