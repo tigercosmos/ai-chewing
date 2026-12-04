@@ -254,21 +254,31 @@ TEST_F(LlmClientTest, PersistentBackendRestartsAfterItDies) {
     // Give the process the time to exit before the next request.
     usleep(100 * 1000);
     client.request("b", [&](bool ok, const std::string& text2) {
-      // Depending on timing, the request either went to the dead process and
-      // failed, or to a new one.
+      // The process that answered "a" is gone, so a new one answers.
       answers.push_back(ok ? text2 : "failed");
-      client.request("c", [&](bool, const std::string& text3) {
-        answers.push_back(text3);
-        done();
-      });
+      done();
     });
   });
   runLoop();
   unlink(path);
 
-  ASSERT_EQ(answers.size(), 3U);
-  EXPECT_EQ(answers[0], "once");
-  EXPECT_EQ(answers[2], "once");
+  EXPECT_EQ(answers, (std::vector<std::string>{"once", "once"}));
+}
+
+TEST_F(LlmClientTest, BackendThatFloodsItsOutputIsStopped) {
+  LlmClient client(&loop_, CustomCommand("cat > /dev/null; yes"));
+
+  // "yes" never stops by itself: the client has to give up on it, and long
+  // before the request times out.
+  uint64_t start = fcitx::now(CLOCK_MONOTONIC);
+  bool gotOk = true;
+  client.request("hello", [&](bool ok, const std::string&) {
+    gotOk = ok;
+    done();
+  });
+  runLoop();
+  EXPECT_FALSE(gotOk);
+  EXPECT_LT(fcitx::now(CLOCK_MONOTONIC) - start, 5ULL * 1000 * 1000);
 }
 
 TEST_F(LlmClientTest, FindExecutable) {

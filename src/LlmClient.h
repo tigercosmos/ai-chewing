@@ -138,6 +138,7 @@ class LlmClient {
   void armIdleTimer();
   void retire(std::unique_ptr<fcitx::EventSource> source);
   void collectGarbage();
+  void scheduleReap();
 
   fcitx::EventLoop* eventLoop_;
   LlmClientConfig config_;
@@ -146,12 +147,15 @@ class LlmClient {
   std::optional<Request> waiting_;
   std::unique_ptr<fcitx::EventSourceTime> timeout_;
   std::unique_ptr<fcitx::EventSourceTime> idleTimer_;
+  // Reaps the stopped backends, and kills those that don't exit.
+  std::unique_ptr<fcitx::EventSourceTime> reapTimer_;
 
   // Event sources can't be destroyed safely inside their own callbacks, and
   // children must be reaped after they exit: both are parked here and taken
   // care of at the beginning of a later callback.
   std::vector<std::unique_ptr<fcitx::EventSource>> retiredSources_;
   std::vector<pid_t> retiredChildren_;
+  bool destructing_ = false;
 };
 
 }  // namespace McBopomofo

@@ -57,6 +57,14 @@ constexpr uint64_t kIdleTimeoutUsec = 10ULL * 60 * 1000 * 1000;
 // conversation, so it's replaced with a new one from time to time.
 constexpr int kMaxTurnsPerProcess = 24;
 constexpr size_t kReadBufferSize = 4096;
+// How much is read in one go, so that a backend that floods its output can't
+// keep the event loop from anything else.
+constexpr size_t kMaxReadPerCallback = 64 * 1024;
+// An answer is a line of text. A backend with this much unread output is
+// broken.
+constexpr size_t kMaxPendingOutput = 1024 * 1024;
+// How long a stopped backend gets to exit before it's killed.
+constexpr uint64_t kReapDelayUsec = 2ULL * 1000 * 1000;
 constexpr int kMaxFdToClose = 1024;
 
 bool IsExecutableFile(const std::string& path) {
@@ -210,7 +218,9 @@ LlmClient::LlmClient(fcitx::EventLoop* eventLoop, LlmClientConfig config)
     : eventLoop_(eventLoop), config_(std::move(config)) {}
 
 LlmClient::~LlmClient() {
+  destructing_ = true;
   shutdown();
+  reapTimer_.reset();
   retiredSources_.clear();
   for (pid_t pid : retiredChildren_) {
     kill(-pid, SIGKILL);
@@ -266,10 +276,14 @@ void LlmClient::pump() {
 
   bool started = true;
   if (isPersistent()) {
-    if (process_.pid == -1) {
-      started = startProcess();
+    std::string line = UserMessageJsonLine(running_->prompt);
+    bool hadProcess = process_.pid != -1;
+    started = (hadProcess || startProcess()) && writeToProcess(line);
+    if (!started && hadProcess) {
+      // The process has gone since its last answer: start another one.
+      stopProcess();
+      started = startProcess() && writeToProcess(line);
     }
-    started = started && writeToProcess(UserMessageJsonLine(running_->prompt));
   } else {
     // Any process of an earlier request is abandoned by now.
     stopProcess();
@@ -463,6 +477,34 @@ void LlmClient::stopProcess() {
   kill(-process_.pid, SIGTERM);
   retiredChildren_.push_back(process_.pid);
   process_ = Process{};
+  scheduleReap();
+}
+
+void LlmClient::scheduleReap() {
+  // The destructor reaps by itself, and by then the event loop may have
+  // finished and no longer takes timers.
+  if (destructing_) {
+    return;
+  }
+  if (reapTimer_ != nullptr) {
+    reapTimer_->setNextInterval(kReapDelayUsec);
+    reapTimer_->setOneShot();
+    return;
+  }
+  reapTimer_ = eventLoop_->addTimeEvent(
+      CLOCK_MONOTONIC, fcitx::now(CLOCK_MONOTONIC) + kReapDelayUsec, 0,
+      [this](fcitx::EventSourceTime* timer, uint64_t) {
+        collectGarbage();
+        // Whatever is left has ignored SIGTERM.
+        for (pid_t pid : retiredChildren_) {
+          kill(-pid, SIGKILL);
+        }
+        if (!retiredChildren_.empty()) {
+          timer->setNextInterval(kReapDelayUsec);
+          timer->setOneShot();
+        }
+        return true;
+      });
 }
 
 bool LlmClient::writeToProcess(const std::string& data) {
@@ -492,11 +534,14 @@ void LlmClient::onReadable() {
   }
 
   bool eof = false;
+  size_t readNow = 0;
   char buffer[kReadBufferSize];
-  while (true) {
+  // The event is level-triggered: what is left is read in the next callback.
+  while (readNow < kMaxReadPerCallback) {
     ssize_t n = read(process_.stdoutFd, buffer, sizeof(buffer));
     if (n > 0) {
       process_.output.append(buffer, static_cast<size_t>(n));
+      readNow += static_cast<size_t>(n);
       continue;
     }
     if (n == 0) {
@@ -509,15 +554,40 @@ void LlmClient::onReadable() {
     break;
   }
 
-  if (isPersistent()) {
-    handlePersistentOutput();
-    if (eof) {
-      FCITX_MCBOPOMOFO_WARN() << "LLM backend exited unexpectedly";
-      stopProcess();
-      if (running_.has_value()) {
-        finish(false, "");
-      }
+  if (process_.output.length() > kMaxPendingOutput) {
+    FCITX_MCBOPOMOFO_WARN() << "LLM backend writes too much output";
+    stopProcess();
+    if (running_.has_value()) {
+      finish(false, "");
     }
+    return;
+  }
+
+  if (isPersistent()) {
+    if (!eof) {
+      handlePersistentOutput();
+      return;
+    }
+    // The process is gone. Stop it before looking at its last words, so
+    // that a callback that makes a request gets a new process, and so that
+    // the new process is not mistaken for the one that has ended.
+    FCITX_MCBOPOMOFO_WARN() << "LLM backend exited unexpectedly";
+    std::string rest = std::move(process_.output);
+    stopProcess();
+    if (!running_.has_value()) {
+      return;
+    }
+    StreamResult result;
+    size_t begin = 0;
+    while (!result.isResult) {
+      size_t newline = rest.find('\n', begin);
+      if (newline == std::string::npos) {
+        break;
+      }
+      result = ParseStreamLine(rest.substr(begin, newline - begin));
+      begin = newline + 1;
+    }
+    finish(result.isResult && result.ok, result.text);
     return;
   }
 
