@@ -64,15 +64,15 @@ constexpr int32_t kFcitx5NotificationTimeoutInMs = 1000;
 constexpr size_t kForceVerticalCandidateThreshold = 8;
 
 // How much of the text before the cursor is remembered for proofreading.
-constexpr size_t kMaxRecentTextCodePoints = 200;
+constexpr size_t kMaxRecentTextCodePoints = 300;
 // How much of the remembered text is proofread at a time.
-constexpr size_t kProofreadingTargetCodePoints = 80;
+constexpr size_t kProofreadingTargetCodePoints = 200;
 // How much of the text that was typed here is given to the LLM as context,
 // when the application doesn't report its text or the user doesn't want it
 // sent.
 constexpr size_t kTypedContextCodePoints = 60;
 // A correction that needs more deletion than this is not applied.
-constexpr size_t kMaxProofreadingDeletedCodePoints = 120;
+constexpr size_t kMaxProofreadingDeletedCodePoints = 200;
 constexpr uint64_t kProofreadingDelayUsec = 600ULL * 1000;
 constexpr uint64_t kSuggestionNoticeUsec = 12ULL * 1000 * 1000;
 constexpr uint64_t kShortNoticeUsec = 2500ULL * 1000;
@@ -2471,6 +2471,20 @@ bool McBopomofoEngine::startProofreading(fcitx::InputContext* context) {
   // When the user asks, try even if the LLM has been failing.
   if (!applyProofreadingWhenReady_ && !llmAvailable()) {
     return false;
+  }
+
+  // What is remembered starts over whenever the cursor may have moved, and
+  // after that it only has what was typed since. If the application reports
+  // its text, proofread the whole line before the cursor again instead, so
+  // that the text typed earlier keeps being checked as the user goes on. The
+  // user who doesn't want the application's text sent doesn't get this.
+  if (config_.llmContextLength.value() > 0) {
+    std::string line = LastLineBeforeCursor(context);
+    if (line.length() > recentText_.length() &&
+        LlmCorrection::EndsWith(line, recentText_)) {
+      recentText_ =
+          LlmCorrection::LastCodePoints(line, kMaxRecentTextCodePoints);
+    }
   }
 
   std::string target =
