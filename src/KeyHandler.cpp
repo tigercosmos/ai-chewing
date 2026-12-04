@@ -758,6 +758,7 @@ void KeyHandler::excludePhrase(const std::string& reading,
 void KeyHandler::reset() {
   clearReading();
   grid_.clear();
+  llmOverriddenNodes_.clear();
   latestWalk_ = Formosa::Gramambular2::ReadingGrid::WalkResult();
 }
 
@@ -1840,6 +1841,9 @@ void KeyHandler::pinNode(
   }
   const Formosa::Gramambular2::ReadingGrid::NodePtr& currentNode = *nodeIter;
 
+  // The node is now the user's choice, even if an LLM chose it before.
+  forgetLlmOverridesInRange(actualCursor, actualCursor + 1);
+
   if (currentNode != nullptr &&
       currentNode->currentUnigram().score() > kNoOverrideThreshold) {
     userOverrideModel_.observe(prevWalk, latestWalk_, actualCursor,
@@ -1947,8 +1951,287 @@ void KeyHandler::pinNodeWithAssociatedPhrase(
 
   walk();
   // Cursor is already at accumulatedCursor, so no more work here.
+
+  // The whole associated phrase is the user's choice.
+  forgetLlmOverridesInRange(actualPrefixCursorIndex, accumulatedCursor);
 }
 
 void KeyHandler::walk() { latestWalk_ = grid_.walk(); }
+
+#pragma region LLM Conversion
+
+namespace {
+
+using Node = Formosa::Gramambular2::ReadingGrid::Node;
+using NodePtr = Formosa::Gramambular2::ReadingGrid::NodePtr;
+
+// Readings of punctuation, letters and so on start with an underscore, and a
+// space typed into the buffer has a space as its reading.
+bool IsBopomofoReading(const std::string& reading) {
+  return !reading.empty() && reading[0] != '_' && reading[0] != ' ';
+}
+
+std::string RemoveWhitespace(const std::string& s) {
+  std::string result;
+  for (const std::string& ch : Split(s)) {
+    if (ch == " " || ch == "\t" || ch == "\n" || ch == "\r" || ch == "\u3000") {
+      continue;
+    }
+    result += ch;
+  }
+  return result;
+}
+
+}  // namespace
+
+std::string LlmConversionRequest::composedText() const {
+  std::string text;
+  for (const Slot& slot : slots) {
+    text += slot.value;
+  }
+  return text;
+}
+
+bool KeyHandler::isOverriddenByLlm(const NodePtr& node) {
+  return std::any_of(
+      llmOverriddenNodes_.cbegin(), llmOverriddenNodes_.cend(),
+      [&node](const std::weak_ptr<Node>& n) { return n.lock() == node; });
+}
+
+void KeyHandler::forgetLlmOverridesInRange(size_t begin, size_t end) {
+  size_t start = 0;
+  for (const NodePtr& node : latestWalk_.nodes) {
+    size_t nodeEnd = start + node->spanningLength();
+    if (start < end && begin < nodeEnd) {
+      llmOverriddenNodes_.erase(
+          std::remove_if(llmOverriddenNodes_.begin(), llmOverriddenNodes_.end(),
+                         [&node](const std::weak_ptr<Node>& n) {
+                           return n.lock() == node;
+                         }),
+          llmOverriddenNodes_.end());
+    }
+    start = nodeEnd;
+  }
+}
+
+LlmConversionRequest KeyHandler::buildLlmConversionRequest() {
+  LlmConversionRequest request;
+  if (inputMode_ != McBopomofo::InputMode::McBopomofo) {
+    return request;
+  }
+
+  // Nodes that are gone from the grid no longer need to be tracked.
+  llmOverriddenNodes_.erase(
+      std::remove_if(llmOverriddenNodes_.begin(), llmOverriddenNodes_.end(),
+                     [](const std::weak_ptr<Node>& n) { return n.expired(); }),
+      llmOverriddenNodes_.end());
+
+  request.readings = grid_.readings();
+  size_t start = 0;
+  for (const NodePtr& node : latestWalk_.nodes) {
+    size_t length = node->spanningLength();
+    std::string value = node->value();
+    std::vector<std::string> characters = Split(value);
+
+    bool allBopomofo = true;
+    for (size_t i = start; i < start + length && i < request.readings.size();
+         ++i) {
+      allBopomofo = allBopomofo && IsBopomofoReading(request.readings[i]);
+    }
+
+    // A node overridden with a high score is the user's own choice, unless
+    // it's one of ours.
+    bool pinnedByUser = node->overrideType() ==
+                            Node::OverrideType::kOverrideValueWithHighScore &&
+                        !isOverriddenByLlm(node);
+
+    if (!allBopomofo || pinnedByUser || characters.size() != length ||
+        start + length > request.readings.size()) {
+      request.slots.push_back(LlmConversionRequest::Slot{.start = start,
+                                                         .length = length,
+                                                         .locked = true,
+                                                         .reading = "",
+                                                         .value = value});
+    } else {
+      for (size_t i = 0; i < length; ++i) {
+        request.slots.push_back(
+            LlmConversionRequest::Slot{.start = start + i,
+                                       .length = 1,
+                                       .locked = false,
+                                       .reading = request.readings[start + i],
+                                       .value = characters[i]});
+        ++request.freeSlotCount;
+      }
+    }
+    start += length;
+  }
+  return request;
+}
+
+std::vector<LlmConversionChange> KeyHandler::applyLlmConversion(
+    const LlmConversionRequest& request, const std::string& convertedText) {
+  std::vector<LlmConversionChange> changes;
+  if (inputMode_ != McBopomofo::InputMode::McBopomofo ||
+      request.freeSlotCount == 0) {
+    return changes;
+  }
+
+  // Step 1: align the returned text with the slots of the request. The text
+  // must have exactly one character for each free slot and must have kept
+  // every locked slot, otherwise we can't tell which character goes where.
+  std::vector<std::string> converted = Split(RemoveWhitespace(convertedText));
+  std::vector<std::string> target(request.readings.size());
+  size_t pos = 0;
+  for (const auto& slot : request.slots) {
+    if (slot.locked) {
+      std::vector<std::string> expected = Split(RemoveWhitespace(slot.value));
+      if (pos + expected.size() > converted.size() ||
+          !std::equal(expected.cbegin(), expected.cend(),
+                      converted.cbegin() + static_cast<ptrdiff_t>(pos))) {
+        return changes;
+      }
+      pos += expected.size();
+    } else {
+      if (pos >= converted.size()) {
+        return changes;
+      }
+      target[slot.start] = converted[pos];
+      ++pos;
+    }
+  }
+  if (pos != converted.size()) {
+    return changes;
+  }
+
+  // Step 2: only the leading part of the grid whose readings have not changed
+  // since the request can be matched with the returned text.
+  const std::vector<std::string>& readings = grid_.readings();
+  size_t unchanged = 0;
+  while (unchanged < readings.size() && unchanged < request.readings.size() &&
+         readings[unchanged] == request.readings[unchanged]) {
+    ++unchanged;
+  }
+
+  // Step 3: find the walked nodes that differ from the returned text. A node
+  // is skipped if it's locked now, or if the returned text doesn't cover it
+  // entirely. Adjacent nodes are merged into one region, so that the region
+  // can be covered again with longer phrases.
+  struct Region {
+    size_t begin;
+    size_t end;
+  };
+  std::vector<Region> regions;
+  LlmConversionRequest current = buildLlmConversionRequest();
+  size_t start = 0;
+  for (const NodePtr& node : latestWalk_.nodes) {
+    size_t begin = start;
+    size_t end = start + node->spanningLength();
+    start = end;
+    if (end > unchanged) {
+      break;
+    }
+
+    bool usable = true;
+    bool different = false;
+    for (const auto& slot : current.slots) {
+      if (slot.start < begin || slot.start >= end) {
+        continue;
+      }
+      if (slot.locked || target[slot.start].empty()) {
+        usable = false;
+        break;
+      }
+      different = different || slot.value != target[slot.start];
+    }
+    if (!usable || !different) {
+      continue;
+    }
+
+    if (!regions.empty() && regions.back().end == begin) {
+      regions.back().end = end;
+    } else {
+      regions.push_back(Region{begin, end});
+    }
+  }
+
+  // Step 4: cover each region with the longest nodes that have the returned
+  // text as one of their candidates. If a character is not a candidate for
+  // its reading, the LLM has made it up and the whole region is left alone.
+  const auto& spans = grid_.spans();
+  bool overridden = false;
+  for (const Region& region : regions) {
+    struct Segment {
+      size_t start;
+      size_t length;
+      std::string value;
+    };
+    std::vector<Segment> segments;
+    bool covered = true;
+    size_t i = region.begin;
+    while (i < region.end) {
+      size_t length = std::min(region.end - i, spans[i].maxLength());
+      for (; length > 0; --length) {
+        const NodePtr& node = spans[i].nodeOf(length);
+        if (node == nullptr) {
+          continue;
+        }
+        std::string value;
+        for (size_t j = i; j < i + length; ++j) {
+          value += target[j];
+        }
+        const auto& unigrams = node->unigrams();
+        if (std::any_of(
+                unigrams.cbegin(), unigrams.cend(),
+                [&value](const auto& u) { return u.value() == value; })) {
+          segments.push_back(Segment{i, length, value});
+          break;
+        }
+      }
+      if (length == 0) {
+        covered = false;
+        break;
+      }
+      i += length;
+    }
+    if (!covered) {
+      continue;
+    }
+
+    // Report only the characters that differ, without the unchanged ones at
+    // both ends of the region.
+    size_t first = region.end;
+    size_t last = region.begin;
+    for (const auto& slot : current.slots) {
+      if (slot.start >= region.begin && slot.start < region.end &&
+          slot.value != target[slot.start]) {
+        first = std::min(first, slot.start);
+        last = std::max(last, slot.start);
+      }
+    }
+    LlmConversionChange change;
+    for (const auto& slot : current.slots) {
+      if (slot.start >= first && slot.start <= last) {
+        change.before += slot.value;
+        change.after += target[slot.start];
+      }
+    }
+
+    for (const Segment& segment : segments) {
+      if (grid_.overrideNode(segment.start, segment.length, segment.value)) {
+        llmOverriddenNodes_.push_back(
+            spans[segment.start].nodeOf(segment.length));
+        overridden = true;
+      }
+    }
+    changes.push_back(std::move(change));
+  }
+
+  if (overridden) {
+    walk();
+  }
+  return changes;
+}
+
+#pragma endregion LLM Conversion
 
 }  // namespace McBopomofo

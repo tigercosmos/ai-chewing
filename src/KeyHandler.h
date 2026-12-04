@@ -27,6 +27,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "DictionaryService.h"
 #include "Engine/Mandarin/Mandarin.h"
@@ -50,6 +51,39 @@ enum class KeyHandlerCtrlEnter {
 };
 
 enum class BrailleType;
+
+// A snapshot of the composing buffer that is sent to an LLM, which is asked to
+// choose better characters for the same readings. The buffer is described as a
+// sequence of slots. A free slot is one Bopomofo reading whose character the
+// LLM may change. A locked slot is a piece of text that must be kept as is:
+// punctuation, letters, and anything the user has explicitly chosen.
+struct LlmConversionRequest {
+  struct Slot {
+    // The index of the first reading in the grid that the slot covers.
+    size_t start = 0;
+    // The number of readings covered. Always 1 for a free slot.
+    size_t length = 1;
+    bool locked = false;
+    // The Bopomofo reading. Empty for a locked slot.
+    std::string reading;
+    // The current value. Exactly one code point for a free slot.
+    std::string value;
+  };
+
+  // All the readings in the grid when the snapshot was taken.
+  std::vector<std::string> readings;
+  std::vector<Slot> slots;
+  size_t freeSlotCount = 0;
+
+  // The text currently chosen by the input method.
+  [[nodiscard]] std::string composedText() const;
+};
+
+// A replacement made in the composing buffer on behalf of an LLM.
+struct LlmConversionChange {
+  std::string before;
+  std::string after;
+};
 
 class KeyHandler {
  public:
@@ -125,6 +159,23 @@ class KeyHandler {
   void excludePhrase(const std::string& reading, const std::string& value);
 
   void reset();
+
+#pragma region LLM Conversion
+
+  // Takes a snapshot of the composing buffer for an LLM to improve. The
+  // snapshot is empty (has no free slots) if there is nothing to improve.
+  LlmConversionRequest buildLlmConversionRequest();
+
+  // Applies the text that an LLM returned for an earlier request. The grid may
+  // have changed since the request was made: only the part of the grid whose
+  // readings are still the same is considered, and nodes that the user has
+  // pinned in the meantime are left alone. A character that is not a valid
+  // candidate for its reading is never applied. Returns the changes made; if
+  // it's not empty, the caller should build a new Inputting state.
+  std::vector<LlmConversionChange> applyLlmConversion(
+      const LlmConversionRequest& request, const std::string& convertedText);
+
+#pragma endregion LLM Conversion
 
 #pragma region Dictionary Services
 
@@ -307,6 +358,19 @@ class KeyHandler {
                                    const std::string& associatedPhraseValue);
 
   void walk();
+
+  // Whether the node's current value was put there by applyLlmConversion().
+  bool isOverriddenByLlm(
+      const Formosa::Gramambular2::ReadingGrid::NodePtr& node);
+
+  // Forgets the LLM overrides of the walked nodes that overlap with the range
+  // [begin, end), because the user has taken over those nodes.
+  void forgetLlmOverridesInRange(size_t begin, size_t end);
+
+  // Nodes overridden by applyLlmConversion(). Such a node is not treated as a
+  // user's choice, so that a later conversion can still revise it.
+  std::vector<std::weak_ptr<Formosa::Gramambular2::ReadingGrid::Node>>
+      llmOverriddenNodes_;
 
   std::shared_ptr<Formosa::Gramambular2::LanguageModel> lm_;
   std::shared_ptr<VariantAnnotator> variantAnnotator_;

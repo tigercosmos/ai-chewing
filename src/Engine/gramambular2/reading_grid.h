@@ -139,6 +139,8 @@ class ReadingGrid {
 
     [[nodiscard]] bool isOverridden() const;
 
+    [[nodiscard]] OverrideType overrideType() const { return overrideType_; }
+
     void reset();
 
     bool selectOverrideUnigram(const std::string& value, OverrideType type);
@@ -239,6 +241,14 @@ class ReadingGrid {
                          Node::OverrideType overrideType =
                              Node::OverrideType::kOverrideValueWithHighScore);
 
+  // Overrides the node that starts at the given location and spans exactly
+  // spanningLength readings. Unlike overrideCandidate(), which searches all
+  // the nodes overlapping a location, this addresses one node unambiguously.
+  bool overrideNode(size_t start, size_t spanningLength,
+                    const std::string& value,
+                    Node::OverrideType overrideType =
+                        Node::OverrideType::kOverrideValueWithHighScore);
+
   // A span is a collection of nodes that share the same starting location.
   class Span {
    public:
@@ -305,6 +315,10 @@ class ReadingGrid {
     NodePtr node;
     size_t spanIndex = 0;
   };
+
+  // Resets every node that overlaps with the overridden node, so that the
+  // override is the only one in effect in its range.
+  void resetNodesOverlapping(const NodeInSpan& overridden);
 
   // Find all nodes that overlap with the location. The return value is a list
   // of nodes along with their starting location in the grid.

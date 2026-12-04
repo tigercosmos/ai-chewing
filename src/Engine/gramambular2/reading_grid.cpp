@@ -394,6 +394,29 @@ bool ReadingGrid::overrideCandidate(
     return false;
   }
 
+  resetNodesOverlapping(overridden);
+  return true;
+}
+
+bool ReadingGrid::overrideNode(size_t start, size_t spanningLength,
+                               const std::string& value,
+                               ReadingGrid::Node::OverrideType overrideType) {
+  if (start >= spans_.size() || spanningLength == 0 ||
+      spanningLength > spans_[start].maxLength()) {
+    return false;
+  }
+
+  NodeInSpan overridden{spans_[start].nodeOf(spanningLength), start};
+  if (overridden.node == nullptr ||
+      !overridden.node->selectOverrideUnigram(value, overrideType)) {
+    return false;
+  }
+
+  resetNodesOverlapping(overridden);
+  return true;
+}
+
+void ReadingGrid::resetNodesOverlapping(const NodeInSpan& overridden) {
   for (size_t i = overridden.spanIndex;
        i < overridden.spanIndex + overridden.node->spanningLength() &&
        i < spans_.size();
@@ -410,7 +433,6 @@ bool ReadingGrid::overrideCandidate(
       }
     }
   }
-  return true;
 }
 
 std::vector<ReadingGrid::NodeInSpan> ReadingGrid::overlappingNodesAt(
