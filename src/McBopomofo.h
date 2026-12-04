@@ -268,6 +268,15 @@ FCITX_CONFIGURATION(
         {fcitx::Key("Control+bracketright")},
         fcitx::KeyListConstrain()};
 
+    // If a correction may be applied by sending Backspace keys, when the
+    // application doesn't report the text around its cursor. Off by default,
+    // because nothing can then confirm what is being deleted.
+    fcitx::Option<bool> llmProofreadingBackspace{
+        this, "LlmProofreadingBackspace",
+        _("AI: apply corrections with Backspace in applications that don't "
+          "report their text, such as terminals"),
+        false};
+
     // The command line tool that runs the LLM.
     fcitx::OptionWithAnnotation<LlmBackend, LlmBackendI18NAnnotation>
         llmBackend{this, "LlmBackend", _("AI: backend"), LlmBackend::Claude};
@@ -396,6 +405,8 @@ class McBopomofoEngine : public fcitx::InputMethodEngine {
   // Asks for a conversion once the user pauses typing.
   void scheduleLlmConversion(fcitx::InputContext* context);
   void requestLlmConversion();
+  // Forgets the composing buffer that a conversion was asked for.
+  void cancelLlmConversion();
   void handleLlmConversionResult(const LlmConversionRequest& request,
                                  const std::string& precedingText, bool ok,
                                  const std::string& text);
@@ -420,6 +431,9 @@ class McBopomofoEngine : public fcitx::InputMethodEngine {
   void handleProofreadingResult(const std::string& target, bool ok,
                                 const std::string& text);
   void applyProofreading(fcitx::InputContext* context);
+  // Whether the state allows the committed text to be edited: not while a
+  // candidate panel or the like is open.
+  bool canApplyProofreading() const;
   // Shows a line of text above the composing buffer for a while.
   void showNotice(fcitx::InputContext* context, const std::string& text,
                   uint64_t usec);

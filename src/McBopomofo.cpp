@@ -614,7 +614,12 @@ McBopomofoEngine::McBopomofoEngine(fcitx::Instance* instance)
       startProofreading(context);
     }
   });
-  noticeTimer_ = makeTimer([this]() { clearNotice(); });
+  noticeTimer_ = makeTimer([this]() {
+    clearNotice();
+    // A suggestion that is no longer shown must not be applied by a later
+    // press of the key: the user can't see what it would do.
+    proofreadingSuggestion_.reset();
+  });
 
   // Required by convention of fcitx5 modules to load config on its own.
   // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
@@ -802,10 +807,7 @@ void McBopomofoEngine::reset(const fcitx::InputMethodEntry& /*unused*/,
   }
   state_ = std::make_unique<InputStates::Empty>();
 
-  // The composing buffer is gone, and so is any answer on its way for it.
-  conversionTimer_->setEnabled(false);
-  conversionClient_->cancel();
-  lastConversionPrompt_.clear();
+  cancelLlmConversion();
   // Focus or the cursor may have moved: what we have committed is not
   // necessarily before the cursor anymore.
   invalidateProofreading();
@@ -1619,6 +1621,12 @@ void McBopomofoEngine::enterNewState(fcitx::InputContext* context,
 
   // The handlers above reset the input panel.
   updateNoticeInPanel(context);
+  if (dynamic_cast<InputStates::Empty*>(state_.get()) != nullptr ||
+      dynamic_cast<InputStates::Committing*>(state_.get()) != nullptr) {
+    // The composing buffer is gone. An answer on its way must not end up in
+    // the next buffer, even if that one begins with the same readings.
+    cancelLlmConversion();
+  }
   scheduleLlmConversion(context);
 }
 
@@ -2096,6 +2104,12 @@ LlmClientConfig McBopomofoEngine::llmClientConfig(
 }
 
 void McBopomofoEngine::updateLlmConfig() {
+  // Changing the backend drops its requests without an answer, and a backend
+  // that failed before may work now.
+  dropProofreadingResults();
+  llmConsecutiveFailures_ = 0;
+  llmFailureNotified_ = false;
+
   LlmClientConfig conversion =
       llmClientConfig(LlmCorrection::ConversionSystemPrompt());
   LlmClientConfig proofreading =
@@ -2176,6 +2190,14 @@ void McBopomofoEngine::scheduleLlmConversion(fcitx::InputContext* context) {
   restartTimer(
       conversionTimer_.get(),
       static_cast<uint64_t>(config_.llmConversionDelay.value()) * kUsecPerMsec);
+}
+
+void McBopomofoEngine::cancelLlmConversion() {
+  conversionTimer_->setEnabled(false);
+  if (conversionClient_ != nullptr) {
+    conversionClient_->cancel();
+  }
+  lastConversionPrompt_.clear();
 }
 
 void McBopomofoEngine::requestLlmConversion() {
@@ -2364,16 +2386,20 @@ void McBopomofoEngine::invalidateProofreading() {
   proofreadingContext_.unwatch();
 }
 
+bool McBopomofoEngine::canApplyProofreading() const {
+  // Committing is where the state machine rests after a commit, so it counts
+  // as having no composing buffer.
+  return dynamic_cast<InputStates::Empty*>(state_.get()) != nullptr ||
+         dynamic_cast<InputStates::Committing*>(state_.get()) != nullptr ||
+         dynamic_cast<InputStates::Inputting*>(state_.get()) != nullptr;
+}
+
 bool McBopomofoEngine::handleProofreadingKey(fcitx::InputContext* context) {
   if (config_.llmProofreadingMode.value() == LlmProofreadingMode::Off ||
       isSensitive(context)) {
     return false;
   }
-  // Not while a candidate panel or the like is open. Committing is where the
-  // state machine rests after a commit, so it counts as having no buffer.
-  if (dynamic_cast<InputStates::Empty*>(state_.get()) == nullptr &&
-      dynamic_cast<InputStates::Committing*>(state_.get()) == nullptr &&
-      dynamic_cast<InputStates::Inputting*>(state_.get()) == nullptr) {
+  if (!canApplyProofreading()) {
     return false;
   }
 
@@ -2468,11 +2494,14 @@ void McBopomofoEngine::handleProofreadingResult(const std::string& target,
     return;
   }
 
-  std::string corrected = ok ? LlmCorrection::CleanResponse(text) : "";
+  std::string corrected =
+      ok ? LlmCorrection::CleanProofreadingResponse(target, text) : "";
   if (ok && LlmCorrection::IsPlausibleProofreading(target, corrected)) {
     proofreading.corrected = corrected;
     proofreadingSuggestion_ = std::move(proofreading);
-    if (apply) {
+    // The user may have opened a candidate panel while waiting. The
+    // correction is then only suggested, like one nobody asked for.
+    if (apply && canApplyProofreading()) {
       applyProofreading(context);
       return;
     }
@@ -2532,48 +2561,68 @@ void McBopomofoEngine::applyProofreading(fcitx::InputContext* context) {
     context->updatePreedit();
   }
 
-  bool applied = false;
+  enum class Outcome { Applied, TextChanged, CannotDelete };
+  Outcome outcome = Outcome::TextChanged;
   auto count = static_cast<unsigned int>(edit.deletedCodePoints);
   if (context->capabilityFlags().test(fcitx::CapabilityFlag::SurroundingText) &&
       context->surroundingText().isValid()) {
-    // The application tells us its text: delete only if it's what we expect.
+    // The application tells us its text: delete only if the whole proofread
+    // text is right before the cursor, and not just the part to delete,
+    // which may be a single character that is found in many places. An
+    // application may report less text than that; what it reports must then
+    // be the end of the proofread text and cover what is deleted.
     const auto& surrounding = context->surroundingText();
     std::string before =
         SubstringToCodePoints(surrounding.text(), surrounding.cursor());
-    if (surrounding.cursor() == surrounding.anchor() &&
-        LlmCorrection::EndsWith(before, edit.deleted)) {
+    bool matches = LlmCorrection::EndsWith(before, original) ||
+                   (before.length() >= edit.deleted.length() &&
+                    LlmCorrection::EndsWith(original, before));
+    if (surrounding.cursor() == surrounding.anchor() && matches) {
       if (count > 0) {
         context->deleteSurroundingText(-static_cast<int>(count), count);
       }
-      applied = true;
+      outcome = Outcome::Applied;
     }
+  } else if (!config_.llmProofreadingBackspace.value() ||
+             !LlmCorrection::CanDeleteWithBackspace(edit.deleted)) {
+    outcome = Outcome::CannotDelete;
   } else {
     // The application doesn't tell us its text, which is typical of
-    // terminals. Every key since the commit has gone through us, so the
-    // text is still before the cursor: delete it like the user would.
+    // terminals, and the user has allowed us to go by what we have seen:
+    // every key since the commit has gone through us, so the text should
+    // still be before the cursor. Delete it like the user would.
     for (unsigned int i = 0; i < count; ++i) {
       context->forwardKey(fcitx::Key(FcitxKey_BackSpace), /*isRelease=*/false);
       context->forwardKey(fcitx::Key(FcitxKey_BackSpace), /*isRelease=*/true);
     }
-    applied = true;
+    outcome = Outcome::Applied;
   }
 
-  if (applied) {
-    context->commitString(edit.inserted);
-    recentText_ =
-        recentText_.substr(0, recentText_.length() - original.length()) +
-        corrected;
-    lastProofreadTarget_ = LlmCorrection::LastCodePoints(
-        recentText_, kProofreadingTargetCodePoints);
-    showNotice(context,
-               "AI ✓ " + LlmCorrection::DescribeCorrection(
-                             suggestion.target, suggestion.corrected),
-               kShortNoticeUsec);
-  } else {
-    invalidateProofreading();
-    proofreadingContext_ = context->watch();
-    showNotice(context, _("AI: the text has changed, nothing was corrected"),
-               kShortNoticeUsec);
+  switch (outcome) {
+    case Outcome::Applied:
+      context->commitString(edit.inserted);
+      recentText_ =
+          recentText_.substr(0, recentText_.length() - original.length()) +
+          corrected;
+      lastProofreadTarget_ = LlmCorrection::LastCodePoints(
+          recentText_, kProofreadingTargetCodePoints);
+      showNotice(context,
+                 "AI ✓ " + LlmCorrection::DescribeCorrection(
+                               suggestion.target, suggestion.corrected),
+                 kShortNoticeUsec);
+      break;
+    case Outcome::TextChanged:
+      invalidateProofreading();
+      proofreadingContext_ = context->watch();
+      showNotice(context, _("AI: the text has changed, nothing was corrected"),
+                 kShortNoticeUsec);
+      break;
+    case Outcome::CannotDelete:
+      showNotice(context,
+                 _("AI: can't correct here, this application doesn't report "
+                   "its text (see the Backspace option in the settings)"),
+                 kSuggestionNoticeUsec);
+      break;
   }
 
   if (isInputting) {

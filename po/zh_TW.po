@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5-mcbopomofo v0.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 15:19+0900\n"
+"POT-Creation-Date: 2026-12-04 16:01+0900\n"
 "PO-Revision-Date: 2022-12-28 21:39+0800\n"
 "Last-Translator: Chaoting Liu <brli@chakralinux.org>\n"
 "Language-Team: none\n"
@@ -118,12 +118,12 @@ msgstr "# 請注意，注音音節之間要用減號 (\"-\") 分隔。"
 msgid "Half Width Punctuation"
 msgstr "半形標點"
 
-#: src/McBopomofo.cpp:503 src/McBopomofo.cpp:511 src/McBopomofo.cpp:660
+#: src/McBopomofo.cpp:503 src/McBopomofo.cpp:511 src/McBopomofo.cpp:665
 msgid "Full Width Punctuation"
 msgstr "全形標點"
 
 #: src/McBopomofo.cpp:508 src/McBopomofo.cpp:537 src/McBopomofo.cpp:569
-#: src/McBopomofo.cpp:2071 src/McBopomofo.cpp:2155 src/mcbopomofo.conf.in.in:3
+#: src/McBopomofo.cpp:2079 src/McBopomofo.cpp:2169 src/mcbopomofo.conf.in.in:3
 #: src/mcbopomofo-addon.conf.in.in:3
 msgid "McBopomofo"
 msgstr "小麥注音"
@@ -136,11 +136,11 @@ msgstr "開始使用半形標點符號"
 msgid "Now using full width punctuation"
 msgstr "開始使用全形標點"
 
-#: src/McBopomofo.cpp:530 src/McBopomofo.cpp:666
+#: src/McBopomofo.cpp:530 src/McBopomofo.cpp:671
 msgid "Associated Phrases - On"
 msgstr "聯想詞 - 開啟"
 
-#: src/McBopomofo.cpp:531 src/McBopomofo.cpp:667
+#: src/McBopomofo.cpp:531 src/McBopomofo.cpp:672
 msgid "Associated Phrases - Off"
 msgstr "聯想詞 - 關閉"
 
@@ -164,11 +164,11 @@ msgstr "聯想詞功能已開啟"
 msgid "Associated Phrases is now disabled."
 msgstr "聯想詞功能已關閉"
 
-#: src/McBopomofo.cpp:562 src/McBopomofo.cpp:682
+#: src/McBopomofo.cpp:562 src/McBopomofo.cpp:687
 msgid "Bopomofo Font Annotation Support - On"
 msgstr "注音字型破音字標記模式 - 開啟"
 
-#: src/McBopomofo.cpp:563 src/McBopomofo.cpp:683
+#: src/McBopomofo.cpp:563 src/McBopomofo.cpp:688
 msgid "Bopomofo Font Annotation Support - Off"
 msgstr "注音字型破音字標記模式 - 關閉"
 
@@ -192,100 +192,108 @@ msgstr "編輯使用者詞彙"
 msgid "Edit Excluded Phrases"
 msgstr "編輯排除的詞彙"
 
-#: src/McBopomofo.cpp:659
+#: src/McBopomofo.cpp:664
 msgid "Half width Punctuation"
 msgstr "半形標點"
 
-#: src/McBopomofo.cpp:1176
+#: src/McBopomofo.cpp:1178
 msgid "Boost"
 msgstr "增加權重"
 
-#: src/McBopomofo.cpp:1184
+#: src/McBopomofo.cpp:1186
 msgid "Do you want to boost the score of the phrase \"{}\"?"
 msgstr "您要增加「{}」這個詞彙的權重嗎？"
 
-#: src/McBopomofo.cpp:1188
+#: src/McBopomofo.cpp:1190
 msgid "Exclude"
 msgstr "排除"
 
-#: src/McBopomofo.cpp:1195
+#: src/McBopomofo.cpp:1197
 msgid "Do you want to exclude the phrase \"{}\"?"
 msgstr "您確定要排除「{}」這個詞彙嗎？"
 
-#: src/McBopomofo.cpp:1199
+#: src/McBopomofo.cpp:1201
 msgid "Cancel"
 msgstr "取消"
 
-#: src/McBopomofo.cpp:1800
+#: src/McBopomofo.cpp:1808
 msgid "UTF8 String Length: {0}"
 msgstr "UTF8 字串長度 {0}"
 
-#: src/McBopomofo.cpp:1804
+#: src/McBopomofo.cpp:1812
 msgid "Code Point Count: {0}"
 msgstr "總字數 {0}"
 
-#: src/McBopomofo.cpp:2015
+#: src/McBopomofo.cpp:2023
 msgid "User Phrases"
 msgstr "自訂詞庫檔"
 
-#: src/McBopomofo.cpp:2018
+#: src/McBopomofo.cpp:2026
 msgid "Excluded Phrases"
 msgstr "手動刪詞檔"
 
-#: src/McBopomofo.cpp:2021
+#: src/McBopomofo.cpp:2029
 msgid "Phrase Replacement File"
 msgstr "手動換詞檔"
 
-#: src/McBopomofo.cpp:2031
+#: src/McBopomofo.cpp:2039
 msgid "line {0}"
 msgstr "第 {0} 行"
 
-#: src/McBopomofo.cpp:2039
+#: src/McBopomofo.cpp:2047
 msgid "Only one column was found."
 msgstr "一行應該有兩欄文字，這行只有一欄"
 
-#: src/McBopomofo.cpp:2042
+#: src/McBopomofo.cpp:2050
 msgid "Illegal NULL character was found."
 msgstr "這一行包含了不合規則的 NULL 字元 (0x00)"
 
-#: src/McBopomofo.cpp:2061
+#: src/McBopomofo.cpp:2069
 msgid "And one more issue."
 msgstr "還有一個問題未顯示"
 
-#: src/McBopomofo.cpp:2063
+#: src/McBopomofo.cpp:2071
 msgid "And {0} more issues."
 msgstr "總共還有 {0} 個問題未顯示"
 
-#: src/McBopomofo.cpp:2072
+#: src/McBopomofo.cpp:2080
 msgid "Issues found in user files"
 msgstr "用戶自訂檔案有問題"
 
-#: src/McBopomofo.cpp:2156
+#: src/McBopomofo.cpp:2170
 msgid "AI correction is not working"
 msgstr "AI 修正功能無法運作"
 
-#: src/McBopomofo.cpp:2157
+#: src/McBopomofo.cpp:2171
 msgid ""
 "The AI backend can't be started or returns errors. Check that the claude or "
 "codex command is installed and logged in, or change the backend in the "
 "settings."
-msgstr "AI 後端無法啟動或回傳錯誤。請確認 claude 或 codex 指令已經安裝並登入，或到設定裡更換後端。"
+msgstr ""
+"AI 後端無法啟動或回傳錯誤。請確認 claude 或 codex 指令已經安裝並登入，或到設"
+"定裡更換後端。"
 
-#: src/McBopomofo.cpp:2387 src/McBopomofo.cpp:2412
+#: src/McBopomofo.cpp:2413 src/McBopomofo.cpp:2438
 msgid "AI: proofreading..."
 msgstr "AI：校對中…"
 
-#: src/McBopomofo.cpp:2499
+#: src/McBopomofo.cpp:2528
 msgid "AI: nothing to correct"
 msgstr "AI：沒有需要修正的地方"
 
-#: src/McBopomofo.cpp:2499
+#: src/McBopomofo.cpp:2528
 msgid "AI: proofreading failed"
 msgstr "AI：校對失敗"
 
-#: src/McBopomofo.cpp:2575
+#: src/McBopomofo.cpp:2617
 msgid "AI: the text has changed, nothing was corrected"
 msgstr "AI：文字已經變動，沒有套用修正"
+
+#: src/McBopomofo.cpp:2622
+msgid ""
+"AI: can't correct here, this application doesn't report its text (see the "
+"Backspace option in the settings)"
+msgstr "AI：這個應用程式不提供周圍文字，無法套用修正（請見設定裡的 Backspace 選項）"
 
 #: src/McBopomofo.h:60
 msgid "standard"
@@ -515,31 +523,37 @@ msgstr "AI：校對已送出文字的錯別字"
 msgid "AI: key to proofread and apply the correction"
 msgstr "AI：校對並套用修正的快速鍵"
 
-#: src/McBopomofo.h:273
+#: src/McBopomofo.h:276
+msgid ""
+"AI: apply corrections with Backspace in applications that don't report their "
+"text, such as terminals"
+msgstr "AI：在不提供周圍文字的應用程式（例如終端機）用 Backspace 套用修正"
+
+#: src/McBopomofo.h:282
 msgid "AI: backend"
 msgstr "AI：後端"
 
-#: src/McBopomofo.h:277
+#: src/McBopomofo.h:286
 msgid "AI: model (empty for the default)"
 msgstr "AI：模型（留空使用預設值）"
 
-#: src/McBopomofo.h:282
+#: src/McBopomofo.h:291
 msgid "AI: path of the claude or codex command (empty to detect)"
 msgstr "AI：claude 或 codex 指令的路徑（留空自動尋找）"
 
-#: src/McBopomofo.h:287
+#: src/McBopomofo.h:296
 msgid "AI: custom command (prompt on stdin, answer on stdout)"
 msgstr "AI：自訂指令（從標準輸入讀提示，把答案寫到標準輸出）"
 
-#: src/McBopomofo.h:296
+#: src/McBopomofo.h:305
 msgid "User Data"
 msgstr "打開使用者資料目錄"
 
-#: src/McBopomofo.h:306
+#: src/McBopomofo.h:315
 msgid "User Manual"
 msgstr "打開使用者手冊"
 
-#: src/McBopomofo.h:311
+#: src/McBopomofo.h:320
 msgid "Web Tools"
 msgstr "打開網頁工具箱"
 

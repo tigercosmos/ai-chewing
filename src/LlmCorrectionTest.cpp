@@ -88,6 +88,48 @@ TEST(LlmCorrectionTest, PlausibleProofreadingAllowsFewEdits) {
                                       "他的工作效率很高但是再來一次就不行了"));
 }
 
+TEST(LlmCorrectionTest, PlausibleProofreadingOnlyReplacesChineseCharacters) {
+  // Adding or removing characters is not fixing a wrongly chosen one.
+  EXPECT_FALSE(IsPlausibleProofreading("我們在去一次", "我們再去一次吧"));
+  EXPECT_FALSE(IsPlausibleProofreading("我們在去一次", "我們再去次"));
+  // Numbers, Latin letters and punctuation are never touched, whatever the
+  // text being proofread says.
+  EXPECT_FALSE(IsPlausibleProofreading("請匯款 1000 元到帳號 12345",
+                                       "請匯款 9000 元到帳號 12345"));
+  EXPECT_FALSE(IsPlausibleProofreading("寄給 alice 就好", "寄給 alicf 就好"));
+  EXPECT_FALSE(IsPlausibleProofreading("好的，謝謝", "好的。謝謝"));
+  EXPECT_FALSE(IsPlausibleProofreading("我們再去 一次", "我們再去的一次"));
+  // The same text with one real correction next to them is fine.
+  EXPECT_TRUE(IsPlausibleProofreading("請會款 1000 元到帳號 12345",
+                                      "請匯款 1000 元到帳號 12345"));
+}
+
+TEST(LlmCorrectionTest, ProofreadingResponseKeepsOuterWhitespace) {
+  // The space that the user typed after the sentence is not a correction.
+  EXPECT_EQ(CleanProofreadingResponse("我們再去一次 ", "我們再去一次\n"),
+            "我們再去一次 ");
+  EXPECT_FALSE(IsPlausibleProofreading(
+      "我們再去一次 ",
+      CleanProofreadingResponse("我們再去一次 ", "我們再去一次")));
+  // Nor is the space that the proofread part happens to begin with.
+  EXPECT_EQ(CleanProofreadingResponse(" 我們在去一次", "我們再去一次"),
+            " 我們再去一次");
+  EXPECT_EQ(CleanProofreadingResponse("我們在去一次", " 文字：我們再去一次 "),
+            "我們再去一次");
+  EXPECT_EQ(CleanProofreadingResponse("我們在去一次", ""), "");
+}
+
+TEST(LlmCorrectionTest, BackspaceDeletesOneCodePointAtATime) {
+  EXPECT_TRUE(CanDeleteWithBackspace("我們再去一次，OK 嗎？"));
+  EXPECT_TRUE(CanDeleteWithBackspace(""));
+  // A keycap emoji is three code points but one character on the screen.
+  EXPECT_FALSE(CanDeleteWithBackspace("按 1\uFE0F\u20E3 就好"));
+  // A variation selector of the Bopomofo font annotation.
+  EXPECT_FALSE(CanDeleteWithBackspace("一\U000E01E1個"));
+  // A family joined with zero width joiners.
+  EXPECT_FALSE(CanDeleteWithBackspace("\U0001F468\u200D\U0001F469"));
+}
+
 TEST(LlmCorrectionTest, TailEditKeepsCommonPrefix) {
   TailEdit edit = ComputeTailEdit("我們在去一次", "我們再去一次");
   EXPECT_EQ(edit.keptCodePoints, 2U);

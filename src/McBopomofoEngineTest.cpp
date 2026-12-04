@@ -173,11 +173,16 @@ int main() {
     // The committed text has been proofread, and a correction is offered.
     FCITX_ASSERT(Contains(auxUp(), "〔去→趣〕")) << auxUp();
 
-    // The key applies it: the application doesn't report its text, so the
-    // text is deleted with Backspace and typed again from the change on.
-    expectCommit("趣一次");
+    // The application doesn't report its text, so by default nothing is
+    // deleted: no commit is expected here, and an unexpected one fails the
+    // test.
     pressKey("Control+bracketright");
-    FCITX_ASSERT(Contains(auxUp(), "✓")) << auxUp();
+    FCITX_ASSERT(Contains(auxUp(), "Backspace")) << auxUp();
+
+    // Allow deleting with Backspace from now on.
+    fcitx::RawConfig config;
+    config.setValueByPath("LlmProofreadingBackspace", "True");
+    instance.addonManager().addon("mcbopomofo")->setConfig(config);
 
     // Type on: ㄑㄩˋ
     typeKeys("fm4");
@@ -187,15 +192,17 @@ int main() {
 
   scenario.addStep([&]() {
     // What was committed before is proofread together with the new text.
-    FCITX_ASSERT(Contains(auxUp(), "趣一次〔去→趣〕")) << auxUp();
+    FCITX_ASSERT(Contains(auxUp(), "在〔去→趣〕一次去")) << auxUp();
 
-    // The correction can be applied while the next sentence is being
-    // typed: ㄧ ㄘˋ. Text committed after it would be typed again too.
+    // The correction can be applied while the next sentence is being typed:
+    // ㄧ ㄘˋ. The text from the changed character on is deleted with
+    // Backspace and typed again, and the composing buffer stays.
     typeKeys("u h4");
     FCITX_ASSERT(preedit() == "一次") << preedit();
     FCITX_ASSERT(Contains(auxUp(), "〔去→趣〕")) << auxUp();
-    expectCommit("趣");
+    expectCommit("趣一次去");
     pressKey("Control+bracketright");
+    FCITX_ASSERT(Contains(auxUp(), "✓")) << auxUp();
     FCITX_ASSERT(preedit() == "一次") << preedit();
 
     expectCommit("一次");
@@ -203,21 +210,10 @@ int main() {
   });
 
   scenario.addStep([&]() {
-    // Nothing to correct in the text now, so nothing is offered.
-    FCITX_ASSERT(auxUp().empty()) << auxUp();
-
-    // ㄑㄩˋ again, to get an offer.
-    typeKeys("fm4");
-    expectCommit("去");
-    pressKey("Return");
-  });
-
-  scenario.addStep([&]() {
     FCITX_ASSERT(Contains(auxUp(), "〔去→趣〕")) << auxUp();
 
     // A key that the application handles on its own may move the cursor, so
-    // the offer is withdrawn, and the key has nothing to apply: no commit is
-    // expected here, and an unexpected one fails the test.
+    // the offer is withdrawn, and the key has nothing to apply.
     pressKey("Left");
     FCITX_ASSERT(auxUp().empty()) << auxUp();
     pressKey("Control+bracketright");

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5-mcbopomofo\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 15:19+0900\n"
+"POT-Creation-Date: 2026-12-04 16:01+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -110,12 +110,12 @@ msgstr ""
 msgid "Half Width Punctuation"
 msgstr ""
 
-#: src/McBopomofo.cpp:503 src/McBopomofo.cpp:511 src/McBopomofo.cpp:660
+#: src/McBopomofo.cpp:503 src/McBopomofo.cpp:511 src/McBopomofo.cpp:665
 msgid "Full Width Punctuation"
 msgstr ""
 
 #: src/McBopomofo.cpp:508 src/McBopomofo.cpp:537 src/McBopomofo.cpp:569
-#: src/McBopomofo.cpp:2071 src/McBopomofo.cpp:2155 src/mcbopomofo.conf.in.in:3
+#: src/McBopomofo.cpp:2079 src/McBopomofo.cpp:2169 src/mcbopomofo.conf.in.in:3
 #: src/mcbopomofo-addon.conf.in.in:3
 msgid "McBopomofo"
 msgstr ""
@@ -128,11 +128,11 @@ msgstr ""
 msgid "Now using full width punctuation"
 msgstr ""
 
-#: src/McBopomofo.cpp:530 src/McBopomofo.cpp:666
+#: src/McBopomofo.cpp:530 src/McBopomofo.cpp:671
 msgid "Associated Phrases - On"
 msgstr ""
 
-#: src/McBopomofo.cpp:531 src/McBopomofo.cpp:667
+#: src/McBopomofo.cpp:531 src/McBopomofo.cpp:672
 msgid "Associated Phrases - Off"
 msgstr ""
 
@@ -156,11 +156,11 @@ msgstr ""
 msgid "Associated Phrases is now disabled."
 msgstr ""
 
-#: src/McBopomofo.cpp:562 src/McBopomofo.cpp:682
+#: src/McBopomofo.cpp:562 src/McBopomofo.cpp:687
 msgid "Bopomofo Font Annotation Support - On"
 msgstr ""
 
-#: src/McBopomofo.cpp:563 src/McBopomofo.cpp:683
+#: src/McBopomofo.cpp:563 src/McBopomofo.cpp:688
 msgid "Bopomofo Font Annotation Support - Off"
 msgstr ""
 
@@ -184,99 +184,105 @@ msgstr ""
 msgid "Edit Excluded Phrases"
 msgstr ""
 
-#: src/McBopomofo.cpp:659
+#: src/McBopomofo.cpp:664
 msgid "Half width Punctuation"
 msgstr ""
 
-#: src/McBopomofo.cpp:1176
+#: src/McBopomofo.cpp:1178
 msgid "Boost"
 msgstr ""
 
-#: src/McBopomofo.cpp:1184
+#: src/McBopomofo.cpp:1186
 msgid "Do you want to boost the score of the phrase \"{}\"?"
 msgstr ""
 
-#: src/McBopomofo.cpp:1188
+#: src/McBopomofo.cpp:1190
 msgid "Exclude"
 msgstr ""
 
-#: src/McBopomofo.cpp:1195
+#: src/McBopomofo.cpp:1197
 msgid "Do you want to exclude the phrase \"{}\"?"
 msgstr ""
 
-#: src/McBopomofo.cpp:1199
+#: src/McBopomofo.cpp:1201
 msgid "Cancel"
 msgstr ""
 
-#: src/McBopomofo.cpp:1800
+#: src/McBopomofo.cpp:1808
 msgid "UTF8 String Length: {0}"
 msgstr ""
 
-#: src/McBopomofo.cpp:1804
+#: src/McBopomofo.cpp:1812
 msgid "Code Point Count: {0}"
 msgstr ""
 
-#: src/McBopomofo.cpp:2015
+#: src/McBopomofo.cpp:2023
 msgid "User Phrases"
 msgstr ""
 
-#: src/McBopomofo.cpp:2018
+#: src/McBopomofo.cpp:2026
 msgid "Excluded Phrases"
 msgstr ""
 
-#: src/McBopomofo.cpp:2021
+#: src/McBopomofo.cpp:2029
 msgid "Phrase Replacement File"
 msgstr ""
 
-#: src/McBopomofo.cpp:2031
+#: src/McBopomofo.cpp:2039
 msgid "line {0}"
 msgstr ""
 
-#: src/McBopomofo.cpp:2039
+#: src/McBopomofo.cpp:2047
 msgid "Only one column was found."
 msgstr ""
 
-#: src/McBopomofo.cpp:2042
+#: src/McBopomofo.cpp:2050
 msgid "Illegal NULL character was found."
 msgstr ""
 
-#: src/McBopomofo.cpp:2061
+#: src/McBopomofo.cpp:2069
 msgid "And one more issue."
 msgstr ""
 
-#: src/McBopomofo.cpp:2063
+#: src/McBopomofo.cpp:2071
 msgid "And {0} more issues."
 msgstr ""
 
-#: src/McBopomofo.cpp:2072
+#: src/McBopomofo.cpp:2080
 msgid "Issues found in user files"
 msgstr ""
 
-#: src/McBopomofo.cpp:2156
+#: src/McBopomofo.cpp:2170
 msgid "AI correction is not working"
 msgstr ""
 
-#: src/McBopomofo.cpp:2157
+#: src/McBopomofo.cpp:2171
 msgid ""
 "The AI backend can't be started or returns errors. Check that the claude or "
 "codex command is installed and logged in, or change the backend in the "
 "settings."
 msgstr ""
 
-#: src/McBopomofo.cpp:2387 src/McBopomofo.cpp:2412
+#: src/McBopomofo.cpp:2413 src/McBopomofo.cpp:2438
 msgid "AI: proofreading..."
 msgstr ""
 
-#: src/McBopomofo.cpp:2499
+#: src/McBopomofo.cpp:2528
 msgid "AI: nothing to correct"
 msgstr ""
 
-#: src/McBopomofo.cpp:2499
+#: src/McBopomofo.cpp:2528
 msgid "AI: proofreading failed"
 msgstr ""
 
-#: src/McBopomofo.cpp:2575
+#: src/McBopomofo.cpp:2617
 msgid "AI: the text has changed, nothing was corrected"
+msgstr ""
+
+#: src/McBopomofo.cpp:2622
+msgid ""
+"AI: can't correct here, this application doesn't report its text (see the "
+"Backspace option in the settings)"
 msgstr ""
 
 #: src/McBopomofo.h:60
@@ -507,31 +513,37 @@ msgstr ""
 msgid "AI: key to proofread and apply the correction"
 msgstr ""
 
-#: src/McBopomofo.h:273
-msgid "AI: backend"
-msgstr ""
-
-#: src/McBopomofo.h:277
-msgid "AI: model (empty for the default)"
+#: src/McBopomofo.h:276
+msgid ""
+"AI: apply corrections with Backspace in applications that don't report their "
+"text, such as terminals"
 msgstr ""
 
 #: src/McBopomofo.h:282
+msgid "AI: backend"
+msgstr ""
+
+#: src/McBopomofo.h:286
+msgid "AI: model (empty for the default)"
+msgstr ""
+
+#: src/McBopomofo.h:291
 msgid "AI: path of the claude or codex command (empty to detect)"
 msgstr ""
 
-#: src/McBopomofo.h:287
+#: src/McBopomofo.h:296
 msgid "AI: custom command (prompt on stdin, answer on stdout)"
 msgstr ""
 
-#: src/McBopomofo.h:296
+#: src/McBopomofo.h:305
 msgid "User Data"
 msgstr ""
 
-#: src/McBopomofo.h:306
+#: src/McBopomofo.h:315
 msgid "User Manual"
 msgstr ""
 
-#: src/McBopomofo.h:311
+#: src/McBopomofo.h:320
 msgid "Web Tools"
 msgstr ""
 

@@ -38,11 +38,9 @@ constexpr char kCurrentLabel[] = "選字：";
 constexpr char kTextLabel[] = "文字：";
 
 // A proofreading may change at most this many characters, or this share of
-// the text if that's more, and may not change the length by more than a
-// couple of characters.
+// the text if that's more.
 constexpr size_t kMinAllowedEdits = 2;
-constexpr size_t kAllowedEditsDivisor = 3;
-constexpr size_t kMaxLengthDifference = 2;
+constexpr size_t kAllowedEditsDivisor = 4;
 
 bool IsWhitespace(char c) {
   return c == ' ' || c == '\t' || c == '\n' || c == '\r';
@@ -81,23 +79,63 @@ std::string Join(const std::vector<std::string>& parts, size_t begin,
   return result;
 }
 
-// The Levenshtein distance between two sequences of code points.
-size_t EditDistance(const std::vector<std::string>& a,
-                    const std::vector<std::string>& b) {
-  std::vector<size_t> row(b.size() + 1);
-  for (size_t j = 0; j <= b.size(); ++j) {
-    row[j] = j;
+// The code point of a string that holds one UTF-8 encoded character, or 0
+// if it's not well-formed.
+char32_t CodePointOf(const std::string& ch) {
+  auto byte = [&ch](size_t i) { return static_cast<unsigned char>(ch[i]); };
+  constexpr unsigned char kContinuationMask = 0x3F;
+  switch (ch.length()) {
+    case 1:
+      return byte(0);
+    case 2:
+      return ((byte(0) & 0x1FU) << 6U) | (byte(1) & kContinuationMask);
+    case 3:
+      return ((byte(0) & 0x0FU) << 12U) |
+             ((byte(1) & kContinuationMask) << 6U) |
+             (byte(2) & kContinuationMask);
+    case 4:
+      return ((byte(0) & 0x07U) << 18U) |
+             ((byte(1) & kContinuationMask) << 12U) |
+             ((byte(2) & kContinuationMask) << 6U) |
+             (byte(3) & kContinuationMask);
+    default:
+      return 0;
   }
-  for (size_t i = 1; i <= a.size(); ++i) {
-    size_t diagonal = row[0];
-    row[0] = i;
-    for (size_t j = 1; j <= b.size(); ++j) {
-      size_t substitution = diagonal + (a[i - 1] == b[j - 1] ? 0 : 1);
-      diagonal = row[j];
-      row[j] = std::min({row[j] + 1, row[j - 1] + 1, substitution});
-    }
+}
+
+// Chinese characters: the only thing that proofreading may replace.
+bool IsHanCharacter(char32_t c) {
+  return (c >= 0x3400 && c <= 0x4DBF) || (c >= 0x4E00 && c <= 0x9FFF) ||
+         (c >= 0xF900 && c <= 0xFAFF) || (c >= 0x20000 && c <= 0x323AF);
+}
+
+// Code points that an application doesn't delete with one Backspace of their
+// own: they combine with their neighbors into one character on the screen.
+bool CombinesWithNeighbors(char32_t c) {
+  return c < 0x20 || c == 0x7F ||
+         (c >= 0x0300 && c <= 0x036F) ||    // combining marks
+         (c >= 0x200B && c <= 0x200F) ||    // zero width and joiners
+         (c >= 0x20D0 && c <= 0x20FF) ||    // combining marks for symbols
+         (c >= 0xFE00 && c <= 0xFE0F) ||    // variation selectors
+         (c >= 0x1F1E6 && c <= 0x1F1FF) ||  // regional indicators (flags)
+         (c >= 0x1F3FB && c <= 0x1F3FF) ||  // skin tones
+         c >= 0xE0000;                      // tags, more variation selectors
+}
+
+std::string LeadingWhitespace(const std::string& s) {
+  size_t end = 0;
+  while (end < s.length() && IsWhitespace(s[end])) {
+    ++end;
   }
-  return row[b.size()];
+  return s.substr(0, end);
+}
+
+std::string TrailingWhitespace(const std::string& s) {
+  size_t begin = s.length();
+  while (begin > 0 && IsWhitespace(s[begin - 1])) {
+    --begin;
+  }
+  return s.substr(begin);
 }
 
 }  // namespace
@@ -191,23 +229,57 @@ std::string CleanResponse(const std::string& response) {
   return text;
 }
 
+std::string CleanProofreadingResponse(const std::string& original,
+                                      const std::string& response) {
+  std::string cleaned = CleanResponse(response);
+  if (cleaned.empty()) {
+    return cleaned;
+  }
+  // Cleaning removes the whitespace around the answer, but the whitespace
+  // around the original is the user's and has to stay.
+  if (Trim(original).empty()) {
+    return original;
+  }
+  return LeadingWhitespace(original) + cleaned + TrailingWhitespace(original);
+}
+
 bool IsPlausibleProofreading(const std::string& original,
                              const std::string& corrected) {
-  if (corrected.empty() || corrected == original ||
-      corrected.find('\n') != std::string::npos) {
+  if (corrected.empty() || corrected == original) {
     return false;
   }
+  // A wrongly chosen character is replaced with another character, so the
+  // length stays the same, and nothing but Chinese characters changes. This
+  // keeps numbers, names in Latin letters and punctuation out of the reach
+  // of an LLM that was talked into something by the text it proofreads.
   std::vector<std::string> a = Split(original);
   std::vector<std::string> b = Split(corrected);
-  size_t lengthDifference =
-      a.size() > b.size() ? a.size() - b.size() : b.size() - a.size();
-  if (lengthDifference > kMaxLengthDifference) {
+  if (a.size() != b.size()) {
     return false;
+  }
+  size_t edits = 0;
+  for (size_t i = 0; i < a.size(); ++i) {
+    if (a[i] == b[i]) {
+      continue;
+    }
+    if (!IsHanCharacter(CodePointOf(a[i])) ||
+        !IsHanCharacter(CodePointOf(b[i]))) {
+      return false;
+    }
+    ++edits;
   }
   size_t allowed =
       std::max(kMinAllowedEdits,
                (a.size() + kAllowedEditsDivisor - 1) / kAllowedEditsDivisor);
-  return EditDistance(a, b) <= allowed;
+  return edits <= allowed;
+}
+
+bool CanDeleteWithBackspace(const std::string& text) {
+  std::vector<std::string> characters = Split(text);
+  return std::none_of(characters.cbegin(), characters.cend(),
+                      [](const std::string& ch) {
+                        return CombinesWithNeighbors(CodePointOf(ch));
+                      });
 }
 
 TailEdit ComputeTailEdit(const std::string& original,

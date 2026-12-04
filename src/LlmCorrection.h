@@ -60,11 +60,24 @@ std::string BuildProofreadingPrompt(const std::string& precedingText,
 // fence, and the label of the line that it was asked to produce.
 std::string CleanResponse(const std::string& response);
 
+// Cleans the answer to a proofreading request for original. Unlike
+// CleanResponse(), it keeps the whitespace that original begins and ends
+// with, which the user typed and the LLM was not asked to judge.
+std::string CleanProofreadingResponse(const std::string& original,
+                                      const std::string& response);
+
 // Whether corrected is a believable proofreading of original: it has to
-// differ, and only in a few characters. This filters out answers where the
-// LLM rewrote the text or replied with something else entirely.
+// differ, have the same length, and replace only a few Chinese characters
+// with other Chinese characters. This filters out answers where the LLM
+// rewrote the text, replied with something else entirely, or was misled by
+// the text into changing numbers, Latin letters or punctuation.
 bool IsPlausibleProofreading(const std::string& original,
                              const std::string& corrected);
+
+// Whether an application deletes text with exactly one Backspace for each
+// code point. False if text has code points that combine with others into
+// one character on the screen, such as variation selectors and joiners.
+bool CanDeleteWithBackspace(const std::string& text);
 
 // How to turn the original text into the corrected one, given that only the
 // end of the text can be edited: keep the first keptCodePoints code points,
